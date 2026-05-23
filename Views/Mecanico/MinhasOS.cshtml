@@ -1,0 +1,73 @@
+﻿@using OficinaSystem.Models
+@model IEnumerable<OrdemServico>
+
+@{
+    ViewData["Title"] = "Minhas Ordens de Serviço";
+}
+
+<div class="hero-section">
+    <h1>Olá, @ViewBag.NomeMecanico 🔧</h1>
+    <p>Confira as ordens de serviço atribuídas a você.</p>
+</div>
+
+@if (ViewBag.Mensagem != null)
+{
+    <div class="alert alert-warning" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @ViewBag.Mensagem</div>
+}
+
+@if (Model.Any())
+{
+    <div class="card">
+        <div class="card-header"><i class="bi bi-clipboard-pulse" aria-hidden="true"></i> Suas Ordens de Serviço</div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Data</th>
+                            <th>Veículo</th>
+                            <th>Cliente</th>
+                            <th>Status</th>
+                            <th class="text-end">Valor</th>
+                            <th class="text-end">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var os in Model)
+                        {
+                            <tr>
+                                <td><strong>#@os.Id</strong></td>
+                                <td>@os.DataAbertura.ToString("dd/MM/yyyy")</td>
+                                <td>@(os.Veiculo?.Placa) · @os.Veiculo?.Marca @os.Veiculo?.Modelo</td>
+                                <td>@(os.Proprietario?.Nome ?? "-")</td>
+                                <td><partial name="_StatusBadge" model="os.Status" /></td>
+                                <td class="text-end">@os.ValorTotal.ToString("C2")</td>
+                                <td class="text-end">
+                                    @if (os.Status == StatusOrdemServico.Aberta)
+                                    {
+                                        <a asp-controller="OrdensServicos" asp-action="Diagnostico" asp-route-id="@os.Id" class="btn btn-sm btn-primary">
+                                            <i class="bi bi-clipboard-pulse" aria-hidden="true"></i> Diagnóstico
+                                        </a>
+                                    }
+                                    <a asp-controller="OrdensServicos" asp-action="Details" asp-route-id="@os.Id" class="btn btn-sm btn-secondary">
+                                        <i class="bi bi-eye" aria-hidden="true"></i> Ver
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+else if (ViewBag.Mensagem == null)
+{
+    <div class="card">
+        <div class="empty-state">
+            <div class="empty-state-icon" aria-hidden="true">🔧</div>
+            <p>Você ainda não tem nenhuma O.S. atribuída.</p>
+        </div>
+    </div>
+}

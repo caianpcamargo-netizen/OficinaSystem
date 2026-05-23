@@ -7,9 +7,11 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using OficinaSystem.Data;
 using OficinaSystem.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace OficinaSystem.Controllers
-{
+{   
+    [Authorize(Roles = "Admin")]
     public class VeiculosController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -20,14 +22,23 @@ namespace OficinaSystem.Controllers
         }
 
         // GET: Veiculos
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string busca)
         {
-            // O Include busca a tabela de ligação e o dono vinculado
-            var oficinaDbContext = _context.Veiculos
-                .Include(v => v.ProprietariosVinculados)
-                .ThenInclude(pv => pv.Proprietario);
+            var query = _context.Veiculos
+                .Include(v => v.ProprietariosVinculados!)
+                .ThenInclude(pv => pv.Proprietario)
+                .AsQueryable();
 
-            return View(await oficinaDbContext.ToListAsync());
+            if (!string.IsNullOrEmpty(busca))
+            {
+                query = query.Where(v =>
+                    (v.Placa != null && v.Placa.Contains(busca)) ||
+                    (v.Modelo != null && v.Modelo.Contains(busca)) ||
+                    (v.Marca != null && v.Marca.Contains(busca)));
+            }
+
+            ViewBag.Busca = busca;
+            return View(await query.ToListAsync());
         }
 
         // GET: Veiculos/Details/5

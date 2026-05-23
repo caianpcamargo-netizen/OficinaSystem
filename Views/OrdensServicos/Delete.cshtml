@@ -1,0 +1,38 @@
+﻿@model OficinaSystem.Models.OrdemServico
+
+@{
+    ViewData["Title"] = "Excluir O.S.";
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-exclamation-triangle text-danger"></i> Excluir O.S. #@Model.Id</h1>
+    <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Voltar</a>
+</div>
+
+<div class="alert alert-danger">
+    <i class="bi bi-exclamation-triangle"></i> Tem certeza que deseja excluir esta Ordem de Serviço? Esta ação não pode ser desfeita.
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <dl class="row mb-3">
+            <dt class="col-sm-3">Veículo</dt>
+            <dd class="col-sm-9">@(Model.Veiculo?.Placa) · @(Model.Veiculo?.Marca) @(Model.Veiculo?.Modelo)</dd>
+
+            <dt class="col-sm-3">Proprietário</dt>
+            <dd class="col-sm-9">@(Model.Proprietario?.Nome ?? "-")</dd>
+
+            <dt class="col-sm-3">Status</dt>
+            <dd class="col-sm-9"><partial name="_StatusBadge" model="Model.Status" /></dd>
+
+            <dt class="col-sm-3">Data</dt>
+            <dd class="col-sm-9">@Model.DataAbertura.ToString("dd/MM/yyyy HH:mm")</dd>
+        </dl>
+
+        <form asp-action="Delete">
+            <input type="hidden" asp-for="Id" />
+            <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Confirmar Exclusão</button>
+            <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+        </form>
+    </div>
+</div>

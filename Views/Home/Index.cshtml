@@ -1,8 +1,304 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model IEnumerable<OficinaSystem.Models.OrdemServico>
+
+@{
+    ViewData["Title"] = "Dashboard";
+    var receitaLabels = ViewBag.ReceitaLabels as List<string> ?? new List<string>();
+    var receitaValores = ViewBag.ReceitaValores as List<decimal> ?? new List<decimal>();
+    var statusLabels = ViewBag.StatusLabels as List<string> ?? new List<string>();
+    var statusValores = ViewBag.StatusValores as List<int> ?? new List<int>();
+    var pecasLabels = ViewBag.PecasLabels as List<string> ?? new List<string>();
+    var pecasValores = ViewBag.PecasValores as List<int> ?? new List<int>();
+    var mecLabels = ViewBag.MecLabels as List<string> ?? new List<string>();
+    var mecValores = ViewBag.MecValores as List<int> ?? new List<int>();
+    decimal previsao = ViewBag.PrevisaoProximoMes ?? 0m;
+    decimal meta = ViewBag.MetaProximoMes ?? 0m;
+    int qtdMeses = ViewBag.QtdMesesReceita ?? 0;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="hero-section">
+    <h1>Bem-vindo ao OficinaSystem 🔧</h1>
+    <p>Visão geral do seu negócio em tempo real.</p>
 </div>
+
+<!-- Cards de totais -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-lg-4 col-xl">
+        <div class="stat-card">
+            <div class="stat-icon primary"><i class="bi bi-clipboard-check" aria-hidden="true"></i></div>
+            <div><div class="stat-value">@ViewBag.TotalOS</div><div class="stat-label">Ordens de Serviço</div></div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4 col-xl">
+        <div class="stat-card">
+            <div class="stat-icon info"><i class="bi bi-person-badge" aria-hidden="true"></i></div>
+            <div><div class="stat-value">@ViewBag.TotalProprietarios</div><div class="stat-label">Proprietários</div></div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4 col-xl">
+        <div class="stat-card">
+            <div class="stat-icon success"><i class="bi bi-car-front" aria-hidden="true"></i></div>
+            <div><div class="stat-value">@ViewBag.TotalVeiculos</div><div class="stat-label">Veículos</div></div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4 col-xl">
+        <div class="stat-card">
+            <div class="stat-icon warning"><i class="bi bi-wrench-adjustable-circle" aria-hidden="true"></i></div>
+            <div><div class="stat-value">@ViewBag.TotalMecanicos</div><div class="stat-label">Mecânicos</div></div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4 col-xl">
+        <div class="stat-card">
+            <div class="stat-icon danger"><i class="bi bi-gear" aria-hidden="true"></i></div>
+            <div><div class="stat-value">@ViewBag.TotalPecas</div><div class="stat-label">Peças</div></div>
+        </div>
+    </div>
+</div>
+
+<!-- Cards de PREVISÃO e META -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card h-100" style="border-left: 4px solid var(--color-accent);">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-graph-up-arrow" aria-hidden="true"></i> Previsão — Próximo Mês</span>
+                <span class="status-badge status-execucao"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Análise de Dados</span>
+            </div>
+            <div class="card-body text-center">
+                <div class="stat-value" style="color: var(--color-accent); font-size: 2.2rem;">@previsao.ToString("C2")</div>
+                <p class="text-muted mt-2 mb-0" style="font-size: 0.9rem;">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                    Calculada pela <strong>média de receita</strong> dos @qtdMeses @(qtdMeses == 1 ? "mês" : "meses") com movimento.
+                    É o faturamento esperado se o ritmo se mantiver.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100" style="border-left: 4px solid var(--color-success);">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-bullseye" aria-hidden="true"></i> Meta — Próximo Mês</span>
+                <span class="status-badge status-aprovada"><i class="bi bi-trophy" aria-hidden="true"></i> +10%</span>
+            </div>
+            <div class="card-body text-center">
+                <div class="stat-value" style="color: var(--color-success); font-size: 2.2rem;">@meta.ToString("C2")</div>
+                <p class="text-muted mt-2 mb-0" style="font-size: 0.9rem;">
+                    <i class="bi bi-arrow-up-circle" aria-hidden="true"></i>
+                    Meta de crescimento de <strong>10% acima da média</strong>, para estimular o aumento do faturamento.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gráficos -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-graph-up" aria-hidden="true"></i> Receita por Mês</div>
+            <div class="card-body">
+                <p class="text-muted" style="font-size: 0.85rem;">
+                    Soma do valor total das Ordens de Serviço <strong>concluídas</strong> em cada mês (já com a margem de 30% aplicada).
+                </p>
+                <canvas id="graficoReceita" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-pie-chart" aria-hidden="true"></i> Status das O.S.</div>
+            <div class="card-body">
+                <p class="text-muted" style="font-size: 0.85rem;">Quantidade de O.S. em cada etapa do fluxo.</p>
+                <canvas id="graficoStatus"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-bar-chart" aria-hidden="true"></i> Peças Mais Usadas</div>
+            <div class="card-body">
+                <p class="text-muted" style="font-size: 0.85rem;">Top 5 peças por quantidade total utilizada nas O.S.</p>
+                <canvas id="graficoPecas"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-people" aria-hidden="true"></i> Produtividade dos Mecânicos</div>
+            <div class="card-body">
+                <p class="text-muted" style="font-size: 0.85rem;">Número de O.S. atribuídas a cada mecânico.</p>
+                <canvas id="graficoMecanicos"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Últimas O.S. -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clock-history" aria-hidden="true"></i> Últimas Ordens de Serviço</span>
+        <a asp-controller="OrdensServicos" asp-action="Index" class="btn btn-sm btn-secondary">Ver todas</a>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Data</th>
+                            <th>Veículo</th>
+                            <th>Proprietário</th>
+                            <th>Status</th>
+                            <th class="text-end">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var os in Model)
+                        {
+                            <tr>
+                                <td><strong>#@os.Id</strong></td>
+                                <td>@os.DataAbertura.ToString("dd/MM/yyyy")</td>
+                                <td>@(os.Veiculo?.Placa ?? "-")</td>
+                                <td>@(os.Proprietario?.Nome ?? "-")</td>
+                                <td><partial name="_StatusBadge" model="os.Status" /></td>
+                                <td class="text-end">
+                                    <a asp-controller="OrdensServicos" asp-action="Details" asp-route-id="@os.Id" class="btn btn-sm btn-secondary" aria-label="Ver O.S. @os.Id">
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <div class="empty-state-icon" aria-hidden="true">📋</div>
+                <p>Nenhuma ordem de serviço cadastrada ainda.</p>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <script>
+        Chart.register(ChartDataLabels);
+        Chart.defaults.color = '#c7c7d1';
+        Chart.defaults.borderColor = 'rgba(255,255,255,0.08)';
+
+        const fmtBRL = (v) => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        // 1) Receita por mês
+        new Chart(document.getElementById('graficoReceita'), {
+        type: 'line',
+        data: {
+        labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(receitaLabels)),
+        datasets: [{
+        label: 'Receita',
+        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(receitaValores)),
+        borderColor: '#22d3ee',
+        backgroundColor: 'rgba(34,211,238,0.15)',
+        fill: true,
+        tension: 0.3,
+        pointBackgroundColor: '#22d3ee',
+        pointRadius: 5
+        }]
+        },
+        options: {
+        responsive: true,
+        layout: { padding: { top: 30, left: 15, right: 55 } },
+        plugins: {
+        legend: { display: false },
+        datalabels: {
+        align: 'top', offset: 6, clamp: true,
+        color: '#22d3ee', font: { weight: 'bold', size: 11 },
+        formatter: (v) => v > 0 ? fmtBRL(v) : ''
+        },
+        tooltip: { callbacks: { label: (ctx) => fmtBRL(ctx.parsed.y) } }
+        },
+        scales: {
+        y: { beginAtZero: true, grace: '15%', ticks: { callback: (v) => fmtBRL(v) } }
+        }
+        }
+        });
+
+        // 2) Status das O.S.
+        new Chart(document.getElementById('graficoStatus'), {
+        type: 'doughnut',
+        data: {
+        labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(statusLabels)),
+        datasets: [{
+        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(statusValores)),
+        backgroundColor: ['#9ca3af', '#fbbf24', '#34d399', '#60a5fa', '#818cf8', '#f87171', '#6b7280']
+        }]
+        },
+        options: {
+        responsive: true,
+        plugins: {
+        legend: { position: 'bottom' },
+        datalabels: {
+        color: '#0a0a0f', font: { weight: 'bold', size: 14 },
+        formatter: (v) => v > 0 ? v : ''
+        }
+        }
+        }
+        });
+
+        // 3) Peças mais usadas
+        new Chart(document.getElementById('graficoPecas'), {
+        type: 'bar',
+        data: {
+        labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(pecasLabels)),
+        datasets: [{
+        label: 'Qtd usada',
+        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(pecasValores)),
+        backgroundColor: '#818cf8'
+        }]
+        },
+        options: {
+        responsive: true,
+        indexAxis: 'y',
+        layout: { padding: { right: 30 } },
+        plugins: {
+        legend: { display: false },
+        datalabels: {
+        anchor: 'end', align: 'right', clamp: true,
+        color: '#c7c7d1', font: { weight: 'bold' }
+        }
+        }
+        }
+        });
+
+        // 4) Produtividade dos mecânicos
+        new Chart(document.getElementById('graficoMecanicos'), {
+        type: 'bar',
+        data: {
+        labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(mecLabels)),
+        datasets: [{
+        label: 'O.S. atendidas',
+        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(mecValores)),
+        backgroundColor: '#34d399'
+        }]
+        },
+        options: {
+        responsive: true,
+        layout: { padding: { top: 25 } },
+        plugins: {
+        legend: { display: false },
+        datalabels: {
+        anchor: 'end', align: 'top', clamp: true,
+        color: '#34d399', font: { weight: 'bold' }
+        }
+        }
+        }
+        });
+    </script>
+}

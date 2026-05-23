@@ -1,73 +1,79 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore; // // Importa as funções do Banco de Dados
-using OficinaSystem.Data; // // Importa a pasta onde você criou o ApplicationDbContext
-
-
+using Microsoft.AspNetCore.Mvc.Authorization;
+using Microsoft.EntityFrameworkCore;
+using OficinaSystem.Data;
 
 var builder = WebApplication.CreateBuilder(args);
-// 1. Busca a String de Conexão que acabamos de escrever no appsettings.json
+
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
-// 2. Registra o Contexto do Banco de Dados no projeto
-// Isso permite que os Controllers usem o banco de dados via 'Injeção de Dependência'
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-// // Aqui configuramos o Identity para usar o nosso banco e os controles padrão de UI
+    options.UseSqlServer(connectionString));
+
 builder.Services.AddDefaultIdentity<IdentityUser>(options => {
-    options.SignIn.RequireConfirmedAccount = false; // // Desabilita confirmação por e-mail para facilitar o teste
-    options.Password.RequireDigit = false; // // Deixa a senha mais simples por enquanto
+    options.SignIn.RequireConfirmedAccount = false;
+    options.Password.RequireDigit = false;
     options.Password.RequiredLength = 6;
     options.Password.RequireNonAlphanumeric = false;
     options.Password.RequireUppercase = false;
     options.Password.RequireLowercase = false;
 })
-.AddRoles<IdentityRole>() // // Habilita o uso de Perfis (Admin, Cliente)
+.AddRoles<IdentityRole>()
 .AddEntityFrameworkStores<ApplicationDbContext>();
 
-builder.Services.AddControllersWithViews();
+// Registra o serviço de análise de dados
+builder.Services.AddScoped<OficinaSystem.Services.AnaliseService>();
 
-// Add services to the container.
-builder.Services.AddControllersWithViews();
+// Exige login por padrão em todo o sistema
+builder.Services.AddControllersWithViews(options =>
+{
+    var policy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+    options.Filters.Add(new AuthorizeFilter(policy));
+});
+
+// Libera as páginas do Identity (login, logout, etc.) do filtro global
+builder.Services.AddRazorPages(options =>
+{
+    options.Conventions.AllowAnonymousToAreaFolder("Identity", "/Account");
+});
 
 var app = builder.Build();
-// // Criação da hierarquia completa da Oficina para fechar o Item 4
+
+// SEED: cria roles + admin padrão + dados de demonstração
 using (var scope = app.Services.CreateScope())
 {
-    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-    string[] roles = { "Admin", "Dono", "Mecanico", "Cliente" };
-
-    foreach (var role in roles)
+    try
     {
-        // Forçamos o sistema a verificar e criar de forma síncrona para garantir o registro
-        if (!roleManager.RoleExistsAsync(role).GetAwaiter().GetResult())
-        {
-            roleManager.CreateAsync(new IdentityRole(role)).Wait();
-        }
+        await DbSeeder.SeedAsync(scope.ServiceProvider);
+        await DadosDemoSeeder.SeedAsync(scope.ServiceProvider);
+    }
+    catch (Exception ex)
+    {
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "Erro ao executar seed do banco.");
     }
 }
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 app.UseRouting();
 
-// // IMPORTANTE: A ordem aqui importa! Primeiro autentica, depois autoriza.
-app.UseAuthentication(); // // Adicione esta linha se não estiver aí
+app.UseAuthentication();
 app.UseAuthorization();
-
-app.MapStaticAssets();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
-app.MapRazorPages(); // // Adicione esta linha aqui embaixo
+app.MapRazorPages();
 
 app.Run();

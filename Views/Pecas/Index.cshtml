@@ -1,0 +1,73 @@
+@model IEnumerable<OficinaSystem.Models.Peca>
+
+@{
+    ViewData["Title"] = "Peças";
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-gear" aria-hidden="true"></i> Peças</h1>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nova Peça</a>
+</div>
+
+@if (TempData["Sucesso"] != null)
+{
+    <div class="alert alert-success" role="alert"><i class="bi bi-check-circle" aria-hidden="true"></i> @TempData["Sucesso"]</div>
+}
+
+<form asp-action="Index" method="get" class="mb-3" role="search">
+    <div class="input-group">
+        <span class="input-group-text" style="background-color: var(--color-surface-2); border-color: var(--color-border); color: var(--color-text-muted);">
+            <i class="bi bi-search" aria-hidden="true"></i>
+        </span>
+        <label for="buscaPeca" class="visually-hidden-focusable">Buscar peça</label>
+        <input type="text" id="buscaPeca" name="busca" value="@ViewBag.Busca" class="form-control" placeholder="Buscar por código ou descrição..." />
+        <button type="submit" class="btn btn-primary">Buscar</button>
+        @if (!string.IsNullOrEmpty(ViewBag.Busca as string))
+        {
+            <a asp-action="Index" class="btn btn-secondary">Limpar</a>
+        }
+    </div>
+</form>
+
+@if (Model.Any())
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Descrição</th>
+                    <th class="text-end">Preço Custo</th>
+                    <th class="text-end">Preço Venda</th>
+                    <th class="text-end">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><strong>@item.Codigo</strong></td>
+                        <td>@item.Descricao</td>
+                        <td class="text-end">@item.PrecoCusto.ToString("C2")</td>
+                        <td class="text-end"><strong>@item.PrecoVenda.ToString("C2")</strong></td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-secondary" title="Detalhes" aria-label="Detalhes da peça @item.Codigo"><i class="bi bi-eye" aria-hidden="true"></i></a>
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning" title="Editar" aria-label="Editar peça @item.Codigo"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger" title="Excluir" aria-label="Excluir peça @item.Codigo"><i class="bi bi-trash" aria-hidden="true"></i></a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="empty-state">
+            <div class="empty-state-icon" aria-hidden="true">⚙️</div>
+            <p>Nenhuma peça cadastrada.</p>
+            <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Cadastrar Primeira</a>
+        </div>
+    </div>
+}

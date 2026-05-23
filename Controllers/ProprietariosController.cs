@@ -1,28 +1,39 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using OficinaSystem.Data;
 using OficinaSystem.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace OficinaSystem.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class ProprietariosController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly UserManager<IdentityUser> _userManager;
 
-        public ProprietariosController(ApplicationDbContext context)
+        public ProprietariosController(ApplicationDbContext context, UserManager<IdentityUser> userManager)
         {
             _context = context;
+            _userManager = userManager;
         }
 
         // GET: Proprietarios
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string busca)
         {
-            return View(await _context.Proprietarios.ToListAsync());
+            var query = _context.Proprietarios.AsQueryable();
+
+            if (!string.IsNullOrEmpty(busca))
+            {
+                query = query.Where(p =>
+                    (p.Nome != null && p.Nome.Contains(busca)) ||
+                    (p.CPF != null && p.CPF.Contains(busca)) ||
+                    (p.Contato != null && p.Contato.Contains(busca)));
+            }
+
+            ViewBag.Busca = busca;
+            return View(await query.ToListAsync());
         }
 
         // GET: Proprietarios/Details/5
@@ -30,9 +41,7 @@ namespace OficinaSystem.Controllers
         {
             if (id == null) return NotFound();
 
-            var proprietario = await _context.Proprietarios
-                .FirstOrDefaultAsync(m => m.Id == id);
-
+            var proprietario = await _context.Proprietarios.FirstOrDefaultAsync(m => m.Id == id);
             if (proprietario == null) return NotFound();
 
             return View(proprietario);
@@ -45,22 +54,51 @@ namespace OficinaSystem.Controllers
         }
 
         // POST: Proprietarios/Create
+        // Cria o Proprietário E o login no Identity ao mesmo tempo
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Proprietario proprietario)
+        public async Task<IActionResult> Create(Proprietario proprietario, string Email, string Senha)
         {
-            // Removi o [Bind] para evitar conflitos com o ID automático
+            if (string.IsNullOrWhiteSpace(Email))
+                ModelState.AddModelError("Email", "O e-mail de acesso é obrigatório.");
+            if (string.IsNullOrWhiteSpace(Senha) || Senha.Length < 6)
+                ModelState.AddModelError("Senha", "A senha deve ter no mínimo 6 caracteres.");
+
             if (ModelState.IsValid)
             {
+                // Verifica se o email já está em uso
+                var existente = await _userManager.FindByEmailAsync(Email);
+                if (existente != null)
+                {
+                    ModelState.AddModelError("Email", "Este e-mail já está cadastrado.");
+                    return View(proprietario);
+                }
+
+                // Cria o usuário Identity
+                var novoUser = new IdentityUser
+                {
+                    UserName = Email,
+                    Email = Email,
+                    EmailConfirmed = true
+                };
+                var result = await _userManager.CreateAsync(novoUser, Senha);
+                if (!result.Succeeded)
+                {
+                    foreach (var err in result.Errors)
+                        ModelState.AddModelError("", err.Description);
+                    return View(proprietario);
+                }
+
+                // Adiciona à role Cliente
+                await _userManager.AddToRoleAsync(novoUser, "Cliente");
+
+                // Vincula no Proprietario
+                proprietario.UserId = novoUser.Id;
                 _context.Add(proprietario);
                 await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
-            }
 
-            // Auditoria de Erros (aparece no Console do VS se algo falhar)
-            foreach (var error in ModelState.Values.SelectMany(v => v.Errors))
-            {
-                System.Diagnostics.Debug.WriteLine("ERRO DE VALIDAÇÃO: " + error.ErrorMessage);
+                TempData["Sucesso"] = $"Proprietário cadastrado! Login: {Email}";
+                return RedirectToAction(nameof(Index));
             }
 
             return View(proprietario);
@@ -73,6 +111,13 @@ namespace OficinaSystem.Controllers
 
             var proprietario = await _context.Proprietarios.FindAsync(id);
             if (proprietario == null) return NotFound();
+
+            // Pega o e-mail vinculado pra exibir
+            if (!string.IsNullOrEmpty(proprietario.UserId))
+            {
+                var user = await _userManager.FindByIdAsync(proprietario.UserId);
+                ViewBag.EmailVinculado = user?.Email;
+            }
 
             return View(proprietario);
         }
@@ -93,9 +138,10 @@ namespace OficinaSystem.Controllers
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!ProprietarioExists(proprietario.Id)) return NotFound();
-                    else throw;
+                    if (!_context.Proprietarios.Any(e => e.Id == proprietario.Id)) return NotFound();
+                    throw;
                 }
+                TempData["Sucesso"] = "Proprietário atualizado.";
                 return RedirectToAction(nameof(Index));
             }
             return View(proprietario);
@@ -106,9 +152,7 @@ namespace OficinaSystem.Controllers
         {
             if (id == null) return NotFound();
 
-            var proprietario = await _context.Proprietarios
-                .FirstOrDefaultAsync(m => m.Id == id);
-
+            var proprietario = await _context.Proprietarios.FirstOrDefaultAsync(m => m.Id == id);
             if (proprietario == null) return NotFound();
 
             return View(proprietario);
@@ -122,16 +166,18 @@ namespace OficinaSystem.Controllers
             var proprietario = await _context.Proprietarios.FindAsync(id);
             if (proprietario != null)
             {
+                // Remove o login vinculado se houver
+                if (!string.IsNullOrEmpty(proprietario.UserId))
+                {
+                    var user = await _userManager.FindByIdAsync(proprietario.UserId);
+                    if (user != null) await _userManager.DeleteAsync(user);
+                }
+
                 _context.Proprietarios.Remove(proprietario);
+                await _context.SaveChangesAsync();
             }
 
-            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
-        }
-
-        private bool ProprietarioExists(int id)
-        {
-            return _context.Proprietarios.Any(e => e.Id == id);
         }
     }
 }

@@ -1,0 +1,184 @@
+﻿@model OficinaSystem.Models.OrdemServico
+
+@{
+    ViewData["Title"] = "Diagnóstico";
+}
+
+@section Styles {
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-clipboard-pulse"></i> Diagnóstico — O.S. #@Model.Id</h1>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Voltar</a>
+</div>
+
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> <strong>Etapa 2 — Diagnóstico.</strong> Adicione as peças usadas, informe as horas e o diagnóstico. Após salvar, a O.S. fica aguardando aprovação do cliente.
+</div>
+
+@if (TempData["Sucesso"] != null)
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i> @TempData["Sucesso"]</div>
+}
+@if (TempData["Erro"] != null)
+{
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> @TempData["Erro"]</div>
+}
+
+<!-- Resumo da abertura -->
+<div class="card mb-3">
+    <div class="card-header"><i class="bi bi-info-circle"></i> Dados da Abertura</div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Veículo</dt>
+            <dd class="col-sm-9">@Model.Veiculo?.Marca @Model.Veiculo?.Modelo · @Model.Veiculo?.Placa</dd>
+
+            <dt class="col-sm-3">Proprietário</dt>
+            <dd class="col-sm-9">@Model.Proprietario?.Nome</dd>
+
+            <dt class="col-sm-3">Mecânico</dt>
+            <dd class="col-sm-9">@(Model.Mecanico?.Nome ?? "Não atribuído") @(Model.Mecanico != null ? $"(R$ {Model.Mecanico.ValorHora:F2}/h)" : "")</dd>
+
+            <dt class="col-sm-3">Relato do Cliente</dt>
+            <dd class="col-sm-9">@Model.DescricaoProblema</dd>
+        </dl>
+    </div>
+</div>
+
+<!-- Peças -->
+<div class="card mb-3">
+    <div class="card-header"><i class="bi bi-gear"></i> Peças Usadas</div>
+    <div class="card-body">
+        <form asp-action="AdicionarPeca" method="post" class="mb-3">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="ordemServicoId" value="@Model.Id" />
+
+            <div class="row align-items-end g-2">
+                <div class="col-md-6">
+                    <label class="control-label">Peça</label>
+                    <select name="pecaId" class="form-control select2-pecas" required>
+                        <option value="">-- Selecione uma peça --</option>
+                        @foreach (var peca in (SelectList)ViewBag.PecasDisponiveis)
+                        {
+                            <option value="@peca.Value">@peca.Text</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="control-label">Quantidade</label>
+                    <input type="number" name="quantidade" class="form-control" value="1" min="1" required />
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-success w-100"><i class="bi bi-plus-lg"></i> Adicionar</button>
+                </div>
+            </div>
+        </form>
+
+        @if (Model.PecasUsadas != null && Model.PecasUsadas.Any())
+        {
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Descrição</th>
+                        <th class="text-center">Qtd</th>
+                        <th class="text-end">Preço Unit.</th>
+                        <th class="text-end">Subtotal</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.PecasUsadas)
+                    {
+                        <tr>
+                            <td>@item.Peca?.Codigo</td>
+                            <td>@item.Peca?.Descricao</td>
+                            <td class="text-center">@item.Quantidade</td>
+                            <td class="text-end">@item.PrecoUnitario.ToString("C2")</td>
+                            <td class="text-end">@item.Subtotal.ToString("C2")</td>
+                            <td class="text-end">
+                                <form asp-action="RemoverPeca" method="post" style="display:inline" onsubmit="return confirm('Remover esta peça?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="4" class="text-end"><strong>Total em Peças:</strong></td>
+                        <td class="text-end"><strong>@Model.ValorPecas.ToString("C2")</strong></td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        }
+        else
+        {
+            <p class="text-muted text-center mb-0">Nenhuma peça adicionada ainda.</p>
+        }
+    </div>
+</div>
+
+<!-- Diagnóstico e horas -->
+<div class="card mb-3">
+    <div class="card-header"><i class="bi bi-clipboard-pulse"></i> Diagnóstico e Mão de Obra</div>
+    <div class="card-body">
+        <form asp-action="Diagnostico">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="Id" />
+
+            <div class="form-group mb-3">
+                <label asp-for="DiagnosticoResponsavel" class="control-label">Diagnóstico</label>
+                <textarea asp-for="DiagnosticoResponsavel" class="form-control" rows="4" placeholder="Descreva o que foi identificado no veículo..."></textarea>
+                <span asp-validation-for="DiagnosticoResponsavel" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label asp-for="HorasTrabalhadas" class="control-label">Horas Estimadas</label>
+                        <input asp-for="HorasTrabalhadas" class="form-control" type="number" step="0.5" />
+                        <small class="form-text">Mão de obra = horas × valor/hora do mecânico</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar Diagnóstico</button>
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script>
+        $(document).ready(function () {
+        $('.select2-pecas').select2({
+        theme: 'bootstrap-5',
+        placeholder: 'Digite para buscar uma peça...',
+        allowClear: true,
+        language: {
+        noResults: function () { return "Nenhuma peça encontrada"; },
+        searching: function () { return "Buscando..."; }
+        },
+        matcher: function (params, data) {
+        if ($.trim(params.term) === '') return data;
+        if (typeof data.text === 'undefined') return null;
+        if (data.text.toLowerCase().indexOf(params.term.toLowerCase()) > -1) return data;
+        return null;
+        }
+        });
+        });
+    </script>
+}

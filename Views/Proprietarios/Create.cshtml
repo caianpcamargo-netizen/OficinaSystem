@@ -1,48 +1,80 @@
 @model OficinaSystem.Models.Proprietario
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Novo Proprietário";
 }
 
-<h1>Create</h1>
+<div class="page-header">
+    <h1><i class="bi bi-person-plus"></i> Novo Proprietário</h1>
+    <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Voltar</a>
+</div>
 
-<h4>Proprietario</h4>
-<hr />
-<div class="row">
-    <div class="col-md-4">
+<div class="card">
+    <div class="card-body">
         <form asp-action="Create">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <div class="form-group">
-                <label asp-for="Nome" class="control-label"></label>
-                <input asp-for="Nome" class="form-control" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <h5 class="mb-3"><i class="bi bi-person"></i> Dados Pessoais</h5>
+
+            <div class="form-group mb-3">
+                <label asp-for="Nome" class="control-label">Nome Completo</label>
+                <input asp-for="Nome" class="form-control" placeholder="Ex: João Silva" />
                 <span asp-validation-for="Nome" class="text-danger"></span>
             </div>
-            <div class="form-group">
-                <label asp-for="CPF" class="control-label"></label>
-                <input asp-for="CPF" class="form-control" />
-                <span asp-validation-for="CPF" class="text-danger"></span>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label asp-for="CPF" class="control-label">CPF</label>
+                        <input asp-for="CPF" class="form-control" placeholder="Somente números (11 dígitos)" />
+                        <span asp-validation-for="CPF" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label asp-for="Contato" class="control-label">Contato</label>
+                        <input asp-for="Contato" class="form-control" placeholder="Telefone ou e-mail" />
+                        <span asp-validation-for="Contato" class="text-danger"></span>
+                    </div>
+                </div>
             </div>
-            <div class="form-group">
-                <label asp-for="Contato" class="control-label"></label>
-                <input asp-for="Contato" class="form-control" />
-                <span asp-validation-for="Contato" class="text-danger"></span>
+
+            <div class="form-check mb-4">
+                <input asp-for="Ativo" class="form-check-input" />
+                <label asp-for="Ativo" class="form-check-label">Cadastro Ativo</label>
             </div>
-            <div class="form-group form-check">
-                <label class="form-check-label">
-                    <input class="form-check-input" asp-for="Ativo" /> @Html.DisplayNameFor(model => model.Ativo)
-                </label>
+
+            <hr />
+
+            <h5 class="mb-3"><i class="bi bi-key"></i> Dados de Acesso</h5>
+            <p class="text-muted small">Será criado um login para o cliente. Ele poderá acessar o sistema para aprovar orçamentos e acompanhar suas O.S.</p>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label class="control-label">E-mail de Acesso</label>
+                        <input type="email" name="Email" class="form-control" placeholder="email@exemplo.com" required />
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label class="control-label">Senha Inicial</label>
+                        <input type="password" name="Senha" class="form-control" placeholder="Mínimo 6 caracteres" required minlength="6" />
+                        <small class="form-text">O cliente poderá trocar depois.</small>
+                    </div>
+                </div>
             </div>
-            <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
+
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Cadastrar</button>
+                <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
             </div>
         </form>
     </div>
 </div>
 
-<div>
-    <a asp-action="Index">Back to List</a>
-</div>
-
-@* @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
-}@**@
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

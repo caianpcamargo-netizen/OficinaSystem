@@ -1,0 +1,95 @@
+﻿@model IEnumerable<OficinaSystem.Models.OrdemServico>
+
+@{
+    ViewData["Title"] = "Ordens de Serviço";
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-clipboard-check" aria-hidden="true"></i> Ordens de Serviço</h1>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Abrir Nova O.S.</a>
+</div>
+
+@if (TempData["Sucesso"] != null)
+{
+    <div class="alert alert-success" role="alert"><i class="bi bi-check-circle" aria-hidden="true"></i> @TempData["Sucesso"]</div>
+}
+@if (TempData["Erro"] != null)
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @TempData["Erro"]</div>
+}
+
+<form asp-action="Index" method="get" class="mb-3" role="search">
+    <div class="input-group">
+        <span class="input-group-text" style="background-color: var(--color-surface-2); border-color: var(--color-border); color: var(--color-text-muted);">
+            <i class="bi bi-search" aria-hidden="true"></i>
+        </span>
+        <label for="buscaOS" class="visually-hidden-focusable">Buscar ordem de serviço</label>
+        <input type="text" id="buscaOS" name="busca" value="@ViewBag.Busca" class="form-control" placeholder="Buscar por placa, proprietário ou mecânico..." />
+        <button type="submit" class="btn btn-primary">Buscar</button>
+        @if (!string.IsNullOrEmpty(ViewBag.Busca as string))
+        {
+            <a asp-action="Index" class="btn btn-secondary">Limpar</a>
+        }
+    </div>
+</form>
+
+@if (Model.Any())
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Data</th>
+                    <th>Veículo</th>
+                    <th>Proprietário</th>
+                    <th>Mecânico</th>
+                    <th>Status</th>
+                    <th class="text-end">Valor</th>
+                    <th class="text-end">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><strong>#@item.Id</strong></td>
+                        <td>@item.DataAbertura.ToString("dd/MM/yyyy")</td>
+                        <td>@(item.Veiculo?.Placa ?? "-")</td>
+                        <td>@(item.Proprietario?.Nome ?? "-")</td>
+                        <td>@(item.Mecanico?.Nome ?? "-")</td>
+                        <td><partial name="_StatusBadge" model="item.Status" /></td>
+                        <td class="text-end">@item.ValorTotal.ToString("C2")</td>
+                        <td class="text-end">
+                            @if (item.Status == OficinaSystem.Models.StatusOrdemServico.Aberta)
+                            {
+                                <a asp-action="Diagnostico" asp-route-id="@item.Id" class="btn btn-sm btn-primary" title="Lançar Diagnóstico" aria-label="Lançar diagnóstico da O.S. @item.Id">
+                                    <i class="bi bi-clipboard-pulse" aria-hidden="true"></i>
+                                </a>
+                            }
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-secondary" title="Detalhes" aria-label="Ver detalhes da O.S. @item.Id">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </a>
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning" title="Editar" aria-label="Editar O.S. @item.Id">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            </a>
+                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger" title="Excluir" aria-label="Excluir O.S. @item.Id">
+                                <i class="bi bi-trash" aria-hidden="true"></i>
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="empty-state">
+            <div class="empty-state-icon" aria-hidden="true">📋</div>
+            <p>Nenhuma ordem de serviço encontrada.</p>
+            <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Abrir Nova O.S.</a>
+        </div>
+    </div>
+}

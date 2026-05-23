@@ -167,10 +167,12 @@ namespace OficinaSystem.Migrations
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
                 {
                     b.Property<string>("LoginProvider")
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
 
                     b.Property<string>("ProviderKey")
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
 
                     b.Property<string>("ProviderDisplayName")
                         .HasColumnType("nvarchar(max)");
@@ -207,10 +209,12 @@ namespace OficinaSystem.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("LoginProvider")
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
 
                     b.Property<string>("Name")
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
 
                     b.Property<string>("Value")
                         .HasColumnType("nvarchar(max)");
@@ -218,6 +222,32 @@ namespace OficinaSystem.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("OficinaSystem.Models.Mecanico", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Especialidade")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("ValorHora")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Mecanicos");
                 });
 
             modelBuilder.Entity("OficinaSystem.Models.OrdemServico", b =>
@@ -238,30 +268,92 @@ namespace OficinaSystem.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("DiagnosticoMecanico")
+                    b.Property<string>("DiagnosticoResponsavel")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("FeedbackCliente")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
+                    b.Property<decimal>("HorasTrabalhadas")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("JustificativaReprovacao")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<decimal>("ValorMaoDeObra")
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<int?>("MecanicoId")
+                        .HasColumnType("int");
 
-                    b.Property<decimal>("ValorPecas")
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<int>("ProprietarioId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
 
                     b.Property<int>("VeiculoId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("MecanicoId");
+
+                    b.HasIndex("ProprietarioId");
+
                     b.HasIndex("VeiculoId");
 
                     b.ToTable("OrdensServicos");
+                });
+
+            modelBuilder.Entity("OficinaSystem.Models.OrdemServicoPeca", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("OrdemServicoId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PecaId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PrecoUnitario")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Quantidade")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrdemServicoId");
+
+                    b.HasIndex("PecaId");
+
+                    b.ToTable("OrdemServicoPecas");
+                });
+
+            modelBuilder.Entity("OficinaSystem.Models.Peca", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("PrecoCusto")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Pecas");
                 });
 
             modelBuilder.Entity("OficinaSystem.Models.Proprietario", b =>
@@ -286,6 +378,9 @@ namespace OficinaSystem.Migrations
 
                     b.Property<string>("Nome")
                         .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserId")
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
@@ -396,13 +491,46 @@ namespace OficinaSystem.Migrations
 
             modelBuilder.Entity("OficinaSystem.Models.OrdemServico", b =>
                 {
+                    b.HasOne("OficinaSystem.Models.Mecanico", "Mecanico")
+                        .WithMany("OrdensServicos")
+                        .HasForeignKey("MecanicoId");
+
+                    b.HasOne("OficinaSystem.Models.Proprietario", "Proprietario")
+                        .WithMany()
+                        .HasForeignKey("ProprietarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("OficinaSystem.Models.Veiculo", "Veiculo")
                         .WithMany()
                         .HasForeignKey("VeiculoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("Mecanico");
+
+                    b.Navigation("Proprietario");
+
                     b.Navigation("Veiculo");
+                });
+
+            modelBuilder.Entity("OficinaSystem.Models.OrdemServicoPeca", b =>
+                {
+                    b.HasOne("OficinaSystem.Models.OrdemServico", "OrdemServico")
+                        .WithMany("PecasUsadas")
+                        .HasForeignKey("OrdemServicoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OficinaSystem.Models.Peca", "Peca")
+                        .WithMany()
+                        .HasForeignKey("PecaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("OrdemServico");
+
+                    b.Navigation("Peca");
                 });
 
             modelBuilder.Entity("OficinaSystem.Models.VeiculoProprietario", b =>
@@ -422,6 +550,16 @@ namespace OficinaSystem.Migrations
                     b.Navigation("Proprietario");
 
                     b.Navigation("Veiculo");
+                });
+
+            modelBuilder.Entity("OficinaSystem.Models.Mecanico", b =>
+                {
+                    b.Navigation("OrdensServicos");
+                });
+
+            modelBuilder.Entity("OficinaSystem.Models.OrdemServico", b =>
+                {
+                    b.Navigation("PecasUsadas");
                 });
 
             modelBuilder.Entity("OficinaSystem.Models.Proprietario", b =>
