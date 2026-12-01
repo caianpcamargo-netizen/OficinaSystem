@@ -1,0 +1,202 @@
+﻿@model DiagnosticoViewModel
+
+@{
+    ViewData["Title"] = "Diagnóstico";
+    var os = Model.Ordem;
+    var valorHora = os.Mecanico?.ValorHora ?? 0;
+}
+
+@section Styles {
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-clipboard-pulse" aria-hidden="true"></i> Diagnóstico — O.S. #@os.Id</h1>
+    <a asp-action="Details" asp-route-id="@os.Id" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</a>
+</div>
+
+<div class="alert alert-info">
+    <i class="bi bi-info-circle" aria-hidden="true"></i> <strong>Etapa 2 — Orçamento.</strong>
+    Adicione as peças, informe o diagnóstico e as horas. Ao enviar, o cliente recebe o orçamento para aprovar.
+    @if (os.Status == StatusOrdemServico.AguardandoAprovacao)
+    {
+        <br /><span><strong>Atenção:</strong> este orçamento já foi enviado. Se você alterar as peças, ele volta para "Aberta" e precisa ser reenviado.</span>
+    }
+</div>
+
+@if (os.MecanicoId == null)
+{
+    <div class="alert alert-warning" role="alert">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Nenhum mecânico atribuído. Defina o mecânico responsável antes de enviar o orçamento.
+    </div>
+}
+
+<!-- Resumo da abertura -->
+<div class="card mb-3">
+    <div class="card-header"><i class="bi bi-info-circle" aria-hidden="true"></i> Dados da Abertura</div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Veículo</dt>
+            <dd class="col-sm-9">@os.Veiculo?.Marca @os.Veiculo?.Modelo (@os.Veiculo?.Ano) · @os.Veiculo?.Placa</dd>
+
+            <dt class="col-sm-3">Proprietário</dt>
+            <dd class="col-sm-9">@os.Proprietario?.NomeExibicao</dd>
+
+            <dt class="col-sm-3">Mecânico</dt>
+            <dd class="col-sm-9">@(os.Mecanico?.Nome ?? "Não atribuído") @(os.Mecanico != null ? $"({valorHora:C2}/h)" : "")</dd>
+
+            <dt class="col-sm-3">Relato do Cliente</dt>
+            <dd class="col-sm-9">@os.DescricaoProblema</dd>
+        </dl>
+    </div>
+</div>
+
+<!-- Peças -->
+<div class="card mb-3">
+    <div class="card-header"><i class="bi bi-gear" aria-hidden="true"></i> Peças do Orçamento</div>
+    <div class="card-body">
+        <form asp-action="AdicionarPeca" method="post" class="mb-3">
+            <input type="hidden" name="ordemServicoId" value="@os.Id" />
+            <div class="row align-items-end g-2">
+                <div class="col-md-7">
+                    <label for="pecaId" class="control-label">Peça</label>
+                    <select id="pecaId" name="pecaId" class="form-select select2-pecas" required>
+                        <option value="">-- Selecione uma peça --</option>
+                        @foreach (var peca in Model.PecasDisponiveis)
+                        {
+                            <option value="@peca.Id" disabled="@(peca.QuantidadeEstoque == 0)">
+                                @peca.Codigo · @peca.Descricao — @peca.PrecoVenda.ToString("C2") (estoque: @peca.QuantidadeEstoque)
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="quantidade" class="control-label">Quantidade</label>
+                    <input type="number" id="quantidade" name="quantidade" class="form-control" value="1" min="1" required />
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-success w-100"><i class="bi bi-plus-lg" aria-hidden="true"></i> Adicionar</button>
+                </div>
+            </div>
+        </form>
+
+        @if (os.PecasUsadas.Any())
+        {
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Descrição</th>
+                            <th class="text-center">Qtd</th>
+                            <th class="text-end">Preço Unit.</th>
+                            <th class="text-end">Subtotal</th>
+                            <th><span class="visually-hidden">Ações</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in os.PecasUsadas)
+                        {
+                            <tr>
+                                <td>@item.Peca?.Codigo</td>
+                                <td>@item.Peca?.Descricao</td>
+                                <td class="text-center">@item.Quantidade</td>
+                                <td class="text-end">@item.PrecoUnitario.ToString("C2")</td>
+                                <td class="text-end">@item.Subtotal.ToString("C2")</td>
+                                <td class="text-end">
+                                    <form asp-action="RemoverPeca" method="post" style="display:inline" onsubmit="return confirm('Remover esta peça?');">
+                                        <input type="hidden" name="ordemServicoId" value="@os.Id" />
+                                        <input type="hidden" name="itemId" value="@item.Id" />
+                                        <button type="submit" class="btn btn-sm btn-danger" aria-label="Remover @item.Peca?.Descricao"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="4" class="text-end"><strong>Total em Peças:</strong></td>
+                            <td class="text-end"><strong>@os.ValorPecas.ToString("C2")</strong></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted text-center mb-0">Nenhuma peça adicionada ainda.</p>
+        }
+    </div>
+</div>
+
+<!-- Diagnóstico e horas -->
+<div class="card mb-3">
+    <div class="card-header"><i class="bi bi-clipboard-pulse" aria-hidden="true"></i> Diagnóstico e Mão de Obra</div>
+    <div class="card-body">
+        <form asp-action="Diagnostico" asp-route-id="@os.Id">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+            <input type="hidden" asp-for="Input.Id" />
+
+            <div class="form-group mb-3">
+                <label asp-for="Input.Diagnostico" class="control-label"></label>
+                <textarea asp-for="Input.Diagnostico" class="form-control" rows="4" placeholder="Descreva o que foi identificado no veículo..."></textarea>
+                <span asp-validation-for="Input.Diagnostico" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="form-group mb-3">
+                        <label asp-for="Input.HorasTrabalhadas" class="control-label"></label>
+                        <input asp-for="Input.HorasTrabalhadas" class="form-control" type="number" step="0.5" min="0" id="horas" />
+                        <span asp-validation-for="Input.HorasTrabalhadas" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="card" style="background: var(--color-surface-2);">
+                        <div class="card-body py-2">
+                            <div class="d-flex justify-content-between"><span>Peças</span><span>@os.ValorPecas.ToString("C2")</span></div>
+                            <div class="d-flex justify-content-between"><span>Mão de obra (@valorHora.ToString("C2")/h)</span><span id="maoDeObra">-</span></div>
+                            <div class="d-flex justify-content-between"><strong>Total estimado</strong><strong id="totalEstimado">-</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-send" aria-hidden="true"></i> Enviar Orçamento ao Cliente</button>
+                <a asp-action="Details" asp-route-id="@os.Id" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script>
+        $(function () {
+            $('.select2-pecas').select2({
+                theme: 'bootstrap-5',
+                placeholder: 'Digite para buscar uma peça...',
+                allowClear: true,
+                language: { noResults: function () { return "Nenhuma peça encontrada"; } }
+            });
+
+            // Prévia do total enquanto o mecânico digita as horas
+            var valorHora = @valorHora.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var valorPecas = @os.ValorPecas.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var brl = function (v) { return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); };
+
+            function atualizar() {
+                var horas = parseFloat(($('#horas').val() || '0').replace(',', '.')) || 0;
+                var maoDeObra = horas * valorHora;
+                $('#maoDeObra').text(brl(maoDeObra));
+                $('#totalEstimado').text(brl(maoDeObra + valorPecas));
+            }
+            $('#horas').on('input', atualizar);
+            atualizar();
+        });
+    </script>
+}

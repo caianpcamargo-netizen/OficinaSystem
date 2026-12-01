@@ -1,0 +1,57 @@
+@model Proprietario
+@* Dados pessoais — compartilhado entre Create e Edit *@
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+<h2 class="h5 mb-3"><i class="bi bi-person" aria-hidden="true"></i> Dados Pessoais</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="form-group mb-3">
+            <label asp-for="Nome" class="control-label"></label>
+            <input asp-for="Nome" class="form-control" placeholder="Ex.: João Silva" autocomplete="name" />
+            <span asp-validation-for="Nome" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="form-group mb-3">
+            <label asp-for="NomeSocial" class="control-label"></label>
+            <input asp-for="NomeSocial" class="form-control" aria-describedby="ajudaNomeSocial" />
+            <small id="ajudaNomeSocial" class="form-text">Opcional. Quando informado, é o nome usado em telas e comunicações.</small>
+            <span asp-validation-for="NomeSocial" class="text-danger"></span>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="form-group mb-3">
+            <label asp-for="CPF" class="control-label"></label>
+            <input asp-for="CPF" class="form-control" placeholder="Somente números (11 dígitos)" inputmode="numeric" maxlength="11" />
+            <span asp-validation-for="CPF" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="form-group mb-3">
+            <label asp-for="Contato" class="control-label"></label>
+            <input asp-for="Contato" class="form-control" placeholder="Telefone ou e-mail" autocomplete="tel" />
+            <span asp-validation-for="Contato" class="text-danger"></span>
+        </div>
+    </div>
+</div>
+
+<div class="form-check mb-2">
+    <input asp-for="Ativo" class="form-check-input" />
+    <label asp-for="Ativo" class="form-check-label">Cadastro ativo</label>
+</div>
+
+<div class="form-check mb-4">
+    <input asp-for="ConsentimentoLgpd" class="form-check-input" />
+    <label asp-for="ConsentimentoLgpd" class="form-check-label">
+        O cliente autorizou o uso dos dados para atendimento e contato sobre os serviços (LGPD)
+        @if (Model.DataConsentimento.HasValue)
+        {
+            <small class="text-muted">— registrado em @Model.DataConsentimento.Value.ToString("dd/MM/yyyy")</small>
+        }
+    </label>
+</div>

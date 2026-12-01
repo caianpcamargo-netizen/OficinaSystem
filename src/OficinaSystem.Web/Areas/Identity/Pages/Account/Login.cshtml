@@ -1,0 +1,91 @@
+@page
+@model LoginModel
+
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Ambiente
+@{
+    ViewData["Title"] = "Entrar";
+    var ContasDemo = new[]
+    {
+        ("Admin", "admin@oficina.com", "Admin@123"),
+        ("Mecânico", "mecanico1@teste.com", "Oficina@123"),
+        ("Mecânico", "mecanico4@teste.com", "Oficina@123"),
+        ("Cliente", "cliente1@teste.com", "Oficina@123"),
+        ("Cliente", "cliente2@teste.com", "Oficina@123")
+    };
+}
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="text-center mb-4">
+                    <i class="bi bi-box-arrow-in-right"></i> Entrar no Sistema
+                </h2>
+
+                <form id="account" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+                    <div class="form-group mb-3">
+                        <label asp-for="Input.Email" class="form-label">E-mail</label>
+                        <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="seu@email.com" />
+                        <span asp-validation-for="Input.Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label asp-for="Input.Password" class="form-label">Senha</label>
+                        <input asp-for="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="Sua senha" type="password" />
+                        <span asp-validation-for="Input.Password" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" asp-for="Input.RememberMe" />
+                        <label asp-for="Input.RememberMe" class="form-check-label">
+                            Manter-me conectado
+                        </label>
+                    </div>
+
+                    <div class="d-grid mb-3">
+                        <button id="login-submit" type="submit" class="btn btn-primary">
+                            <i class="bi bi-box-arrow-in-right"></i> Entrar
+                        </button>
+                    </div>
+
+                    <div class="text-center">
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle"></i> Apenas administradores podem cadastrar novos usuários.
+                        </small>
+                    </div>
+                </form>
+
+                @if (Ambiente.IsDevelopment())
+                {
+                    @* Atalhos de demonstração: só aparecem em ambiente de desenvolvimento *@
+                    <hr />
+                    <p class="text-muted small mb-2"><i class="bi bi-play-circle" aria-hidden="true"></i> Contas de demonstração</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var (perfil, email, senha) in ContasDemo)
+                        {
+                            <button type="button" class="btn btn-sm btn-secondary conta-demo" data-email="@email" data-senha="@senha">
+                                <strong>@perfil</strong> · @email
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Preenche e envia o login com a conta de demonstração escolhida
+        document.querySelectorAll('.conta-demo').forEach(function (botao) {
+            botao.addEventListener('click', function () {
+                document.getElementById('Input_Email').value = botao.dataset.email;
+                document.getElementById('Input_Password').value = botao.dataset.senha;
+                document.getElementById('account').submit();
+            });
+        });
+    </script>
+}

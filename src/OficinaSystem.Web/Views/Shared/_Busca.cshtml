@@ -1,0 +1,20 @@
+@model string
+@* Campo de busca padrão das listagens. Model = texto de ajuda (placeholder). *@
+@{
+    var busca = ViewBag.Busca as string;
+}
+
+<form method="get" class="mb-3" role="search">
+    <div class="input-group">
+        <span class="input-group-text" style="background-color: var(--color-surface-2); border-color: var(--color-border); color: var(--color-text-muted);">
+            <i class="bi bi-search" aria-hidden="true"></i>
+        </span>
+        <label for="campoBusca" class="visually-hidden">@Model</label>
+        <input type="search" id="campoBusca" name="busca" value="@busca" class="form-control" placeholder="@Model" />
+        <button type="submit" class="btn btn-primary">Buscar</button>
+        @if (!string.IsNullOrEmpty(busca))
+        {
+            <a href="?" class="btn btn-secondary">Limpar</a>
+        }
+    </div>
+</form>

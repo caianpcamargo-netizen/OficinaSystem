@@ -1,0 +1,40 @@
+﻿@model Mecanico
+
+@{
+    ViewData["Title"] = "Editar Mecânico";
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-pencil-square" aria-hidden="true"></i> Editar Mecânico</h1>
+    <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Edit" asp-route-id="@Model.Id">
+            <input type="hidden" asp-for="Id" />
+            <partial name="_Formulario" model="Model" />
+
+            <div class="form-check mb-3">
+                <input asp-for="Ativo" class="form-check-input" />
+                <label asp-for="Ativo" class="form-check-label">Mecânico ativo (ao inativar, o login é bloqueado)</label>
+            </div>
+
+            @if (!string.IsNullOrEmpty(ViewBag.EmailVinculado as string))
+            {
+                <div class="alert alert-info">
+                    <i class="bi bi-key" aria-hidden="true"></i> E-mail de acesso: <strong>@ViewBag.EmailVinculado</strong>
+                </div>
+            }
+
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Salvar</button>
+                <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,13 @@
+@* Mensagens de retorno das operações (definidas via TempData nos controllers) *@
+@if (TempData["Sucesso"] != null)
+{
+    <div class="alert alert-success" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i> @TempData["Sucesso"]</div>
+}
+@if (TempData["Aviso"] != null)
+{
+    <div class="alert alert-warning" role="status"><i class="bi bi-info-circle" aria-hidden="true"></i> @TempData["Aviso"]</div>
+}
+@if (TempData["Erro"] != null)
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @TempData["Erro"]</div>
+}

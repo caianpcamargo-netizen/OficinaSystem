@@ -1,0 +1,83 @@
+@model List<MovimentacaoEstoque>
+@using OficinaSystem.Application.Estoque
+
+@{
+    ViewData["Title"] = "Estoque";
+    var resumo = (ResumoEstoque)ViewBag.Resumo;
+    var abaixoMinimo = ViewBag.AbaixoMinimo as List<Peca> ?? new();
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-box-seam" aria-hidden="true"></i> Controle de Estoque</h1>
+    <div class="d-flex gap-2">
+        <a asp-action="Entrada" class="btn btn-success"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> Registrar Entrada</a>
+        <a asp-action="Ajuste" class="btn btn-info"><i class="bi bi-sliders" aria-hidden="true"></i> Ajuste de Inventário</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon primary"><i class="bi bi-gear" aria-hidden="true"></i></div>
+            <div><div class="stat-value">@resumo.TotalPecasAtivas</div><div class="stat-label">Peças ativas</div></div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon success"><i class="bi bi-cash-coin" aria-hidden="true"></i></div>
+            <div><div class="stat-value" style="font-size: 1.4rem;">@resumo.ValorTotalEmEstoque.ToString("C2")</div><div class="stat-label">Valor em estoque (custo)</div></div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon warning"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></div>
+            <div><div class="stat-value">@resumo.PecasAbaixoMinimo</div><div class="stat-label">Abaixo do mínimo</div></div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon danger"><i class="bi bi-x-octagon" aria-hidden="true"></i></div>
+            <div><div class="stat-value">@resumo.PecasSemEstoque</div><div class="stat-label">Sem estoque</div></div>
+        </div>
+    </div>
+</div>
+
+@if (abaixoMinimo.Any())
+{
+    <div class="card mb-4" style="border-left: 4px solid var(--color-warning);">
+        <div class="card-header"><i class="bi bi-cart-plus" aria-hidden="true"></i> Lista de Reposição</div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Descrição</th>
+                            <th class="text-center">Saldo</th>
+                            <th class="text-center">Mínimo</th>
+                            <th class="text-center">Sugestão de compra</th>
+                            <th class="text-end">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in abaixoMinimo)
+                        {
+                            <tr>
+                                <td><strong>@p.Codigo</strong></td>
+                                <td>@p.Descricao</td>
+                                <td class="text-center @(p.QuantidadeEstoque == 0 ? "estoque-zerado" : "estoque-baixo")">@p.QuantidadeEstoque</td>
+                                <td class="text-center">@p.EstoqueMinimo</td>
+                                <td class="text-center">@(p.EstoqueMinimo * 2 - p.QuantidadeEstoque) un.</td>
+                                <td class="text-end">
+                                    <a asp-action="Entrada" asp-route-pecaId="@p.Id" class="btn btn-sm btn-success"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> Entrada</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<partial name="_Movimentacoes" model="Model" />

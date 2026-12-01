@@ -1,0 +1,68 @@
+@model OrdemServicoFormViewModel
+@* Formulário compartilhado entre a abertura (Create) e a edição dos dados da abertura (Edit) *@
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="form-group mb-3">
+            <label asp-for="VeiculoId" class="control-label"><i class="bi bi-car-front" aria-hidden="true"></i> Veículo</label>
+            <select asp-for="VeiculoId" class="form-select" asp-items="ViewBag.Veiculos" id="veiculoSelect">
+                <option value="">-- Selecione o veículo --</option>
+            </select>
+            <span asp-validation-for="VeiculoId" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="form-group mb-3">
+            <label asp-for="ProprietarioId" class="control-label"><i class="bi bi-person-badge" aria-hidden="true"></i> Proprietário</label>
+            <select asp-for="ProprietarioId" class="form-select" asp-items="ViewBag.Proprietarios" id="proprietarioSelect">
+                <option value="">-- Selecione primeiro um veículo --</option>
+            </select>
+            <span asp-validation-for="ProprietarioId" class="text-danger"></span>
+        </div>
+    </div>
+</div>
+
+<div class="form-group mb-3">
+    <label asp-for="MecanicoId" class="control-label"><i class="bi bi-wrench" aria-hidden="true"></i> Mecânico Responsável</label>
+    <select asp-for="MecanicoId" class="form-select" asp-items="ViewBag.Mecanicos">
+        <option value="">-- Definir depois --</option>
+    </select>
+    <small class="form-text">O mecânico precisa estar definido para lançar o orçamento.</small>
+</div>
+
+<div class="form-group mb-3">
+    <label asp-for="DescricaoProblema" class="control-label"><i class="bi bi-chat-quote" aria-hidden="true"></i> Relato do Cliente</label>
+    <textarea asp-for="DescricaoProblema" class="form-control" rows="4" placeholder="Descreva o problema relatado pelo cliente..."></textarea>
+    <span asp-validation-for="DescricaoProblema" class="text-danger"></span>
+</div>
+
+<script>
+    // Ao escolher o veículo, carrega só os proprietários vinculados a ele
+    document.addEventListener('DOMContentLoaded', function () {
+        var veiculo = document.getElementById('veiculoSelect');
+        var proprietario = document.getElementById('proprietarioSelect');
+
+        veiculo.addEventListener('change', function () {
+            proprietario.innerHTML = '<option value="">-- Selecione o proprietário --</option>';
+            if (!veiculo.value) return;
+
+            fetch('@Url.Action("ProprietariosPorVeiculo")?veiculoId=' + encodeURIComponent(veiculo.value))
+                .then(function (r) { return r.json(); })
+                .then(function (lista) {
+                    if (lista.length === 0) {
+                        proprietario.innerHTML = '<option value="">-- Nenhum proprietário vinculado --</option>';
+                        return;
+                    }
+                    lista.forEach(function (item) {
+                        var opt = document.createElement('option');
+                        opt.value = item.id;
+                        opt.textContent = item.nome;
+                        proprietario.appendChild(opt);
+                    });
+                    if (lista.length === 1) proprietario.value = lista[0].id;
+                });
+        });
+    });
+</script>

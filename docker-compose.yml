@@ -1,0 +1,39 @@
+# =====================================================================
+# OficinaSystem - ambiente completo em containers
+#   docker compose up -d   ->  site/API em http://localhost:8080 + SQL Server
+# As senhas vêm do arquivo .env (copie .env.example para .env e altere).
+# =====================================================================
+services:
+  banco:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: oficinasystem-banco
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SENHA_BANCO}
+    ports:
+      - "1433:1433"
+    volumes:
+      - dados-banco:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      retries: 10
+
+  web:
+    build: .
+    container_name: oficinasystem-web
+    depends_on:
+      banco:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__DefaultConnection: "Server=banco;Database=OficinaSystemDB;User Id=sa;Password=${SENHA_BANCO};TrustServerCertificate=True;"
+      BancoDeDados__Provedor: SqlServer
+      Jwt__Chave: ${JWT_CHAVE}
+      AdminPadrao__Email: ${ADMIN_EMAIL}
+      AdminPadrao__Senha: ${ADMIN_SENHA}
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  dados-banco:

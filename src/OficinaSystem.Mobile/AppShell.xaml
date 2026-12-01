@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="OficinaSystem.Mobile.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:views="clr-namespace:OficinaSystem.Mobile.Views"
+    Shell.FlyoutBehavior="Disabled"
+    Title="OficinaSystem">
+
+    <!-- Fluxo: Login → Minhas O.S. → Detalhe → (mecânico) Orçamento -->
+    <ShellContent Route="login" ContentTemplate="{DataTemplate views:LoginPage}" />
+    <ShellContent Route="ordens" ContentTemplate="{DataTemplate views:OrdensPage}" />
+
+</Shell>

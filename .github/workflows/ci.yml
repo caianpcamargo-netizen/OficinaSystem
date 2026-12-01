@@ -1,0 +1,65 @@
+# =====================================================================
+# Integração contínua: a cada push ou pull request o GitHub compila,
+# roda os testes automatizados, gera a imagem Docker e compila o app Android.
+# =====================================================================
+name: CI
+
+on:
+  push:
+    branches: [ master, pim-iv ]
+  pull_request:
+
+jobs:
+  build-e-testes:
+    name: Compilação e testes (servidor)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restaurar dependências
+        run: |
+          dotnet restore src/OficinaSystem.Web/OficinaSystem.Web.csproj
+          dotnet restore tests/OficinaSystem.Tests/OficinaSystem.Tests.csproj
+
+      - name: Compilar
+        run: dotnet build src/OficinaSystem.Web/OficinaSystem.Web.csproj -c Release --no-restore
+
+      - name: Testes automatizados
+        run: dotnet test tests/OficinaSystem.Tests/OficinaSystem.Tests.csproj -c Release --no-restore --logger "trx;LogFileName=resultado.trx"
+
+      - name: Publicar resultado dos testes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultado-testes
+          path: tests/**/TestResults/*.trx
+
+  imagem-docker:
+    name: Imagem Docker
+    needs: build-e-testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gerar imagem
+        run: docker build -t oficinasystem-web:${{ github.sha }} .
+
+  app-android:
+    name: App mobile (Android)
+    needs: build-e-testes
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Instalar workload do MAUI
+        run: dotnet workload install maui-android
+
+      - name: Compilar APK
+        run: dotnet build src/OficinaSystem.Mobile/OficinaSystem.Mobile.csproj -f net10.0-android -c Release

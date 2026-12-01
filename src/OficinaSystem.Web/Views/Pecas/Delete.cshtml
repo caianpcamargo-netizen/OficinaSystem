@@ -1,0 +1,33 @@
+@model Peca
+
+@{
+    ViewData["Title"] = "Excluir Peça";
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-exclamation-triangle text-danger" aria-hidden="true"></i> Excluir Peça</h1>
+    <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</a>
+</div>
+
+<div class="alert alert-danger" role="alert">
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    Se a peça já foi usada em O.S. ou tem movimentações de estoque, ela será apenas <strong>inativada</strong>; caso contrário, será excluída.
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <dl class="row">
+            <dt class="col-sm-3">Código</dt>
+            <dd class="col-sm-9">@Model.Codigo</dd>
+            <dt class="col-sm-3">Descrição</dt>
+            <dd class="col-sm-9">@Model.Descricao</dd>
+            <dt class="col-sm-3">Estoque</dt>
+            <dd class="col-sm-9">@Model.QuantidadeEstoque</dd>
+        </dl>
+
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-danger"><i class="bi bi-trash" aria-hidden="true"></i> Confirmar</button>
+            <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+        </form>
+    </div>
+</div>

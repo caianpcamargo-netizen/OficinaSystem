@@ -1,0 +1,62 @@
+@model EntradaEstoqueInput
+
+@{
+    ViewData["Title"] = "Entrada de Estoque";
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> Entrada de Mercadoria</h1>
+    <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</a>
+</div>
+
+<div class="alert alert-info">
+    <i class="bi bi-info-circle" aria-hidden="true"></i>
+    O saldo da peça aumenta e o <strong>custo médio</strong> é recalculado automaticamente (média ponderada entre o estoque atual e a compra).
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Entrada">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+            <div class="form-group mb-3">
+                <label asp-for="PecaId" class="control-label"></label>
+                <select asp-for="PecaId" class="form-select" asp-items="ViewBag.Pecas">
+                    <option value="">-- Selecione a peça --</option>
+                </select>
+                <span asp-validation-for="PecaId" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label asp-for="Quantidade" class="control-label"></label>
+                        <input asp-for="Quantidade" class="form-control" type="number" min="1" />
+                        <span asp-validation-for="Quantidade" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group mb-3">
+                        <label asp-for="CustoUnitario" class="control-label"></label>
+                        <input asp-for="CustoUnitario" class="form-control" type="number" step="0.01" min="0" />
+                        <span asp-validation-for="CustoUnitario" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="Observacao" class="control-label"></label>
+                <input asp-for="Observacao" class="form-control" placeholder="Ex.: NF 1234 - Distribuidora Auto Peças" />
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" class="btn btn-success"><i class="bi bi-check-lg" aria-hidden="true"></i> Registrar Entrada</button>
+                <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

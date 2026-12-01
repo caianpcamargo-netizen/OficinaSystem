@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:OficinaSystem.Mobile.ViewModels"
+             xmlns:dto="clr-namespace:OficinaSystem.Contracts;assembly=OficinaSystem.Contracts"
+             x:Class="OficinaSystem.Mobile.Views.OrdensPage"
+             x:DataType="vm:OrdensViewModel"
+             Title="Minhas O.S.">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Sair" Command="{Binding SairCommand}" />
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="Auto,Auto,*">
+
+        <!-- Cabeçalho -->
+        <VerticalStackLayout Grid.Row="0" Padding="20,16,20,8" Spacing="2">
+            <Label Text="{Binding Saudacao}" FontSize="24" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level1" />
+            <Label Text="{Binding Subtitulo}" TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray300}}" />
+            <Label Text="{Binding Sincronizacao}" FontSize="12"
+                   TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+        </VerticalStackLayout>
+
+        <!-- Avisos -->
+        <VerticalStackLayout Grid.Row="1" Padding="16,0" Spacing="6">
+            <Border IsVisible="{Binding ModoOffline}" BackgroundColor="#FEF3C7" Stroke="#F59E0B" StrokeShape="RoundRectangle 10" Padding="12,8">
+                <Label Text="📴 Sem conexão: mostrando os dados salvos no aparelho." TextColor="#92400E" FontSize="13" />
+            </Border>
+            <Border IsVisible="{Binding Destaque, Converter={StaticResource TemTexto}}" BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource Gray900}}"
+                    Stroke="{StaticResource Primary}" StrokeShape="RoundRectangle 10" Padding="12,8">
+                <Label Text="{Binding Destaque}" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource Tertiary}, Dark={StaticResource PrimaryDark}}" />
+            </Border>
+        </VerticalStackLayout>
+
+        <!-- Lista (puxe para atualizar) -->
+        <RefreshView Grid.Row="2" IsRefreshing="{Binding Atualizando}" Command="{Binding CarregarCommand}">
+            <CollectionView ItemsSource="{Binding Ordens}" SelectionMode="None" Margin="0,8,0,0">
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="40" Spacing="8">
+                        <Label Text="📋" FontSize="48" HorizontalOptions="Center" />
+                        <Label Text="Nenhuma ordem de serviço por aqui." HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="dto:OrdemServicoResumoDto">
+                        <Border Margin="16,6" Padding="16" StrokeShape="RoundRectangle 14" StrokeThickness="1"
+                                Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray900}}"
+                                SemanticProperties.Description="{Binding StatusDescricao, StringFormat='Ordem de serviço, situação: {0}'}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:OrdensViewModel}}, Path=AbrirCommand, x:DataType=vm:OrdensViewModel}"
+                                                      CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
+                                <Label Text="{Binding Id, StringFormat='O.S. #{0}'}" FontAttributes="Bold" FontSize="17" />
+                                <Border Grid.Column="1" BackgroundColor="{Binding Status, Converter={StaticResource StatusParaCor}}"
+                                        StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="10,3">
+                                    <Label Text="{Binding StatusDescricao}" TextColor="White" FontSize="12" FontAttributes="Bold" />
+                                </Border>
+                                <Label Grid.Row="1" Grid.ColumnSpan="2" FontSize="15">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="🚗 " />
+                                            <Span Text="{Binding Veiculo}" />
+                                            <Span Text=" · " />
+                                            <Span Text="{Binding Placa}" FontAttributes="Bold" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                                <Label Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Cliente, StringFormat='👤 {0}'}" FontSize="13"
+                                       TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray300}}" />
+                                <Label Grid.Row="3" Text="{Binding DataAbertura, StringFormat='Aberta em {0:dd/MM/yyyy}'}" FontSize="12"
+                                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                                <Label Grid.Row="3" Grid.Column="1" Text="{Binding ValorTotal, StringFormat='{0:C}'}" FontAttributes="Bold"
+                                       TextColor="{StaticResource Primary}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+</ContentPage>

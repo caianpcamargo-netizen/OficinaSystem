@@ -1,0 +1,56 @@
+@model List<MovimentacaoEstoque>
+@using OficinaSystem.Domain.Enums
+
+<div class="card">
+    <div class="card-header"><i class="bi bi-arrow-left-right" aria-hidden="true"></i> Movimentações de Estoque</div>
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Peça</th>
+                            <th>Tipo</th>
+                            <th class="text-center">Qtd</th>
+                            <th class="text-end">Custo Unit.</th>
+                            <th>Origem / Observação</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in Model)
+                        {
+                            var tipo = m.Tipo switch
+                            {
+                                TipoMovimentacaoEstoque.Entrada => "Entrada",
+                                TipoMovimentacaoEstoque.SaidaOrdemServico => "Saída p/ O.S.",
+                                TipoMovimentacaoEstoque.EstornoOrdemServico => "Estorno de O.S.",
+                                TipoMovimentacaoEstoque.Ajuste => "Ajuste",
+                                _ => m.Tipo.ToString()
+                            };
+                            <tr>
+                                <td class="text-nowrap">@m.Data.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td><a asp-controller="Pecas" asp-action="Details" asp-route-id="@m.PecaId">@m.Peca?.Codigo</a> · @m.Peca?.Descricao</td>
+                                <td>@tipo</td>
+                                <td class="text-center @(m.Quantidade >= 0 ? "mov-positiva" : "mov-negativa")">@(m.Quantidade > 0 ? "+" : "")@m.Quantidade</td>
+                                <td class="text-end">@m.CustoUnitario.ToString("C2")</td>
+                                <td>
+                                    @if (m.OrdemServicoId.HasValue)
+                                    {
+                                        <a asp-controller="OrdensServicos" asp-action="Details" asp-route-id="@m.OrdemServicoId">O.S. #@m.OrdemServicoId</a>
+                                    }
+                                    @m.Observacao
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state" style="padding: 1.5rem;"><p class="mb-0">Nenhuma movimentação registrada.</p></div>
+        }
+    </div>
+</div>

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:OficinaSystem.Mobile.ViewModels"
+             xmlns:dto="clr-namespace:OficinaSystem.Contracts;assembly=OficinaSystem.Contracts"
+             x:Class="OficinaSystem.Mobile.Views.OrcamentoPage"
+             x:DataType="vm:OrcamentoViewModel"
+             Title="Orçamento">
+
+    <ContentPage.Resources>
+        <Style x:Key="Cartao" TargetType="Border">
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 14" />
+            <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" />
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray900}}" />
+        </Style>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+
+            <Label Text="{Binding Ordem.Veiculo}" FontSize="18" FontAttributes="Bold" />
+            <Label Text="{Binding Ordem.DescricaoProblema, StringFormat='Relato do cliente: {0}'}" />
+
+            <!-- Peças -->
+            <Border Style="{StaticResource Cartao}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Peças" FontSize="16" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
+
+                    <Picker Title="Selecione a peça" ItemsSource="{Binding PecasDisponiveis}" ItemDisplayBinding="{Binding Texto, x:DataType=vm:PecaOpcao}"
+                            SelectedItem="{Binding PecaSelecionada}" SemanticProperties.Hint="Escolha a peça para adicionar ao orçamento" />
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                        <Label Text="{Binding Quantidade, StringFormat='Quantidade: {0}'}" VerticalOptions="Center" />
+                        <Stepper Grid.Column="1" Minimum="1" Maximum="50" Increment="1" Value="{Binding Quantidade}" />
+                        <Button Grid.Column="2" Text="+ Adicionar" Command="{Binding AdicionarPecaCommand}" IsEnabled="{Binding Livre}" />
+                    </Grid>
+
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Ordem.Pecas}" Spacing="6" Margin="0,6,0,0">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="dto:ItemPecaDto">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                    <Label VerticalOptions="Center">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{Binding Quantidade, StringFormat='{0}x'}" FontAttributes="Bold" />
+                                                    <Span Text=" · " />
+                                                <Span Text="{Binding Descricao}" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
+                                    <Label Grid.Column="1" Text="{Binding Subtotal, StringFormat='{0:C}'}" VerticalOptions="Center" />
+                                    <Button Grid.Column="2" Text="🗑" BackgroundColor="#DC2626" Padding="8,0" HeightRequest="36"
+                                            SemanticProperties.Description="{Binding Descricao, StringFormat='Remover {0}'}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:OrcamentoViewModel}}, Path=RemoverPecaCommand, x:DataType=vm:OrcamentoViewModel}"
+                                            CommandParameter="{Binding .}" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                    <Label Text="{Binding Ordem.ValorPecas, StringFormat='Total em peças: {0:C}'}" FontAttributes="Bold" HorizontalOptions="End" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Diagnóstico e mão de obra -->
+            <Border Style="{StaticResource Cartao}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Diagnóstico" FontSize="16" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
+                    <Editor Text="{Binding Diagnostico}" Placeholder="Descreva o que foi identificado no veículo..." AutoSize="TextChanges" MinimumHeightRequest="100"
+                            SemanticProperties.Hint="Diagnóstico do mecânico" />
+                    <Label Text="Horas de mão de obra" FontAttributes="Bold" />
+                    <Entry Text="{Binding Horas}" Keyboard="Numeric" Placeholder="Ex.: 1,5" SemanticProperties.Hint="Horas estimadas de trabalho" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="📤 Enviar orçamento ao cliente" Command="{Binding EnviarCommand}" IsEnabled="{Binding Livre}" HeightRequest="50" FontAttributes="Bold" />
+            <ActivityIndicator IsRunning="{Binding Ocupado}" IsVisible="{Binding Ocupado}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

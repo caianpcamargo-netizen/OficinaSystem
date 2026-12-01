@@ -1,0 +1,64 @@
+@model Proprietario
+
+@{
+    ViewData["Title"] = Model.NomeExibicao;
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-person-badge" aria-hidden="true"></i> @Model.NomeExibicao</h1>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</a>
+        <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-person" aria-hidden="true"></i> Dados</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Nome</dt>
+                    <dd class="col-sm-8">@Model.Nome</dd>
+                    @if (!string.IsNullOrEmpty(Model.NomeSocial))
+                    {
+                        <dt class="col-sm-4">Nome social</dt>
+                        <dd class="col-sm-8">@Model.NomeSocial</dd>
+                    }
+                    <dt class="col-sm-4">CPF</dt>
+                    <dd class="col-sm-8">@Model.CPF</dd>
+                    <dt class="col-sm-4">Contato</dt>
+                    <dd class="col-sm-8">@Model.Contato</dd>
+                    <dt class="col-sm-4">Login</dt>
+                    <dd class="col-sm-8">@(ViewBag.EmailVinculado ?? "-")</dd>
+                    <dt class="col-sm-4">Situação</dt>
+                    <dd class="col-sm-8">
+                        <span class="status-badge @(Model.Ativo ? "status-aprovada" : "status-cancelada")">@(Model.Ativo ? "Ativo" : "Inativo")</span>
+                    </dd>
+                    <dt class="col-sm-4">LGPD</dt>
+                    <dd class="col-sm-8">@(Model.ConsentimentoLgpd ? $"Consentimento em {Model.DataConsentimento:dd/MM/yyyy}" : "Sem consentimento registrado")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-car-front" aria-hidden="true"></i> Veículos</div>
+            <div class="card-body">
+                @if (Model.VeiculosVinculados.Any())
+                {
+                    <ul class="mb-0">
+                        @foreach (var v in Model.VeiculosVinculados)
+                        {
+                            <li><a asp-controller="Veiculos" asp-action="Details" asp-route-id="@v.VeiculoId">@v.Veiculo?.Placa</a> · @v.Veiculo?.Marca @v.Veiculo?.Modelo</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">Nenhum veículo vinculado.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>

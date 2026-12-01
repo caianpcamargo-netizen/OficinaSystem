@@ -1,0 +1,218 @@
+﻿@model OrdemServico
+
+@{
+    ViewData["Title"] = $"O.S. #{Model.Id}";
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-clipboard-data" aria-hidden="true"></i> Ordem de Serviço #@Model.Id</h1>
+    <a asp-action="MinhasOS" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <small class="text-muted">Situação</small>
+            <div class="mt-1"><partial name="_StatusBadge" model="Model.Status" /></div>
+        </div>
+        <div class="text-end">
+            <small class="text-muted">Aberta em</small>
+            <div><strong>@Model.DataAbertura.ToString("dd/MM/yyyy HH:mm")</strong></div>
+        </div>
+    </div>
+</div>
+
+@* Linguagem simples: explica ao cliente o que cada etapa significa *@
+<div class="alert alert-info" role="status">
+    <i class="bi bi-info-circle" aria-hidden="true"></i>
+    @(Model.Status switch
+    {
+        StatusOrdemServico.Aberta => "Seu veículo está sendo avaliado pelo mecânico. Assim que o orçamento estiver pronto, ele aparece aqui.",
+        StatusOrdemServico.AguardandoAprovacao => "O orçamento está pronto! Confira as peças e o valor abaixo e escolha se aprova ou não.",
+        StatusOrdemServico.Aprovada => "Você aprovou o orçamento. O serviço vai começar em breve.",
+        StatusOrdemServico.Reprovada => "Você não aprovou este orçamento. A oficina pode preparar um novo orçamento.",
+        StatusOrdemServico.EmExecucao => "O mecânico está trabalhando no seu veículo.",
+        StatusOrdemServico.Concluida => "Serviço concluído! Seu veículo está pronto para retirada.",
+        StatusOrdemServico.Cancelada => "Esta ordem de serviço foi cancelada.",
+        _ => ""
+    })
+</div>
+
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-info-circle" aria-hidden="true"></i> Dados do Serviço</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Veículo</dt>
+                    <dd class="col-sm-8">@Model.Veiculo?.Placa · @Model.Veiculo?.Marca @Model.Veiculo?.Modelo</dd>
+
+                    <dt class="col-sm-4">Mecânico</dt>
+                    <dd class="col-sm-8">@(Model.Mecanico?.Nome ?? "-")</dd>
+
+                    <dt class="col-sm-4">O que você relatou</dt>
+                    <dd class="col-sm-8">@Model.DescricaoProblema</dd>
+
+                    <dt class="col-sm-4">O que o mecânico encontrou</dt>
+                    <dd class="col-sm-8">@(Model.DiagnosticoResponsavel ?? "Aguardando avaliação")</dd>
+
+                    @if (!string.IsNullOrEmpty(Model.JustificativaReprovacao))
+                    {
+                        <dt class="col-sm-4 text-warning">Seu motivo</dt>
+                        <dd class="col-sm-8">@Model.JustificativaReprovacao</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-gear" aria-hidden="true"></i> Peças do Orçamento</div>
+            <div class="card-body p-0">
+                @if (Model.PecasUsadas.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Peça</th>
+                                    <th class="text-center">Qtd</th>
+                                    <th class="text-end">Preço</th>
+                                    <th class="text-end">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.PecasUsadas)
+                                {
+                                    <tr>
+                                        <td>@item.Peca?.Descricao</td>
+                                        <td class="text-center">@item.Quantidade</td>
+                                        <td class="text-end">@item.PrecoUnitario.ToString("C2")</td>
+                                        <td class="text-end">@item.Subtotal.ToString("C2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state" style="padding: 1.5rem;"><p class="mb-0">Nenhuma peça neste orçamento.</p></div>
+                }
+            </div>
+        </div>
+
+        @if (Model.Fotos.Any())
+        {
+            <div class="card mb-3">
+                <div class="card-header"><i class="bi bi-camera" aria-hidden="true"></i> Fotos registradas pelo mecânico</div>
+                <div class="card-body d-flex flex-wrap gap-2">
+                    @foreach (var foto in Model.Fotos.OrderBy(f => f.DataEnvio))
+                    {
+                        <a href="@Url.Content("~/" + foto.CaminhoArquivo)" target="_blank" rel="noopener">
+                            <img src="@Url.Content("~/" + foto.CaminhoArquivo)" alt="@(foto.Descricao ?? "Foto do serviço")" style="height: 110px; border-radius: var(--radius-sm);" />
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-cash-stack" aria-hidden="true"></i> Valor</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-7">Peças</dt>
+                    <dd class="col-5 text-end">@Model.ValorPecas.ToString("C2")</dd>
+
+                    <dt class="col-7">Mão de obra (@Model.HorasTrabalhadas.ToString("0.#")h)</dt>
+                    <dd class="col-5 text-end">@Model.ValorMaoDeObra.ToString("C2")</dd>
+
+                    <dt class="col-7 mt-2" style="font-size: 1.1rem; color: var(--color-primary-light);"><strong>TOTAL</strong></dt>
+                    <dd class="col-5 text-end mt-2" style="font-size: 1.1rem; color: var(--color-primary-light);"><strong>@Model.ValorTotal.ToString("C2")</strong></dd>
+                </dl>
+            </div>
+        </div>
+
+        @if (Model.Status == StatusOrdemServico.AguardandoAprovacao)
+        {
+            <div class="card mb-3">
+                <div class="card-header"><i class="bi bi-lightning" aria-hidden="true"></i> Sua decisão</div>
+                <div class="card-body d-flex flex-column gap-2">
+                    <form asp-action="Aprovar" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Aprovar este orçamento de @Model.ValorTotal.ToString("C2")?');">
+                        <button type="submit" class="btn btn-success w-100"><i class="bi bi-check-lg" aria-hidden="true"></i> Aprovar Orçamento</button>
+                    </form>
+                    <button type="button" class="btn btn-danger w-100" data-bs-toggle="modal" data-bs-target="#modalReprovar">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i> Não Aprovar
+                    </button>
+                </div>
+            </div>
+        }
+
+        @if (Model.Status == StatusOrdemServico.Concluida)
+        {
+            <div class="card mb-3">
+                <div class="card-header"><i class="bi bi-star" aria-hidden="true"></i> Avaliação do Serviço</div>
+                <div class="card-body">
+                    @if (Model.NotaAvaliacao.HasValue)
+                    {
+                        <span class="estrelas" aria-label="Sua nota: @Model.NotaAvaliacao de 5">@(new string('★', Model.NotaAvaliacao.Value))@(new string('☆', 5 - Model.NotaAvaliacao.Value))</span>
+                        @if (!string.IsNullOrEmpty(Model.FeedbackCliente))
+                        {
+                            <p class="mt-2 mb-0">"@Model.FeedbackCliente"</p>
+                        }
+                        <p class="text-muted mt-2 mb-0">Obrigado pela sua avaliação!</p>
+                    }
+                    else
+                    {
+                        <form asp-action="Avaliar" asp-route-id="@Model.Id" method="post">
+                            <fieldset class="mb-3">
+                                <legend class="form-label fs-6">Como foi o atendimento? (1 = ruim, 5 = excelente)</legend>
+                                <div class="d-flex gap-3">
+                                    @for (var nota = 1; nota <= 5; nota++)
+                                    {
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="nota" id="nota@(nota)" value="@nota" required />
+                                            <label class="form-check-label" for="nota@(nota)">@nota ★</label>
+                                        </div>
+                                    }
+                                </div>
+                            </fieldset>
+                            <div class="mb-3">
+                                <label for="comentario" class="form-label">Comentário (opcional)</label>
+                                <textarea id="comentario" name="comentario" class="form-control" rows="3" maxlength="1000"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100"><i class="bi bi-send" aria-hidden="true"></i> Enviar Avaliação</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+
+        <partial name="_Historico" model="Model.Historico" />
+    </div>
+</div>
+
+@if (Model.Status == StatusOrdemServico.AguardandoAprovacao)
+{
+    <div class="modal fade" id="modalReprovar" tabindex="-1" aria-labelledby="tituloReprovar" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content" style="background-color: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border);">
+                <form asp-action="Reprovar" asp-route-id="@Model.Id" method="post">
+                    <div class="modal-header" style="border-bottom: 1px solid var(--color-border);">
+                        <h2 class="modal-title h5" id="tituloReprovar"><i class="bi bi-x-circle" aria-hidden="true"></i> Não aprovar o orçamento</h2>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label for="justificativa" class="form-label">Conte para a oficina o motivo. Assim ela pode preparar um orçamento melhor.</label>
+                        <textarea id="justificativa" name="justificativa" class="form-control" rows="4" placeholder="Ex.: quero fazer só a troca dos freios agora." required></textarea>
+                    </div>
+                    <div class="modal-footer" style="border-top: 1px solid var(--color-border);">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Voltar</button>
+                        <button type="submit" class="btn btn-danger"><i class="bi bi-x-lg" aria-hidden="true"></i> Confirmar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

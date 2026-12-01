@@ -1,0 +1,109 @@
+﻿@model IEnumerable<OrdemServico>
+
+@{
+    ViewData["Title"] = "Ordens de Serviço";
+    var ehAdmin = User.IsInRole(Perfis.Admin);
+    var statusSelecionado = ViewBag.Status as StatusOrdemServico?;
+    var opcoesStatus = Html.GetEnumSelectList<StatusOrdemServico>()
+        .Select(i => { i.Selected = i.Value == ((int?)statusSelecionado)?.ToString(); return i; });
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-clipboard-check" aria-hidden="true"></i> Ordens de Serviço</h1>
+    @if (ehAdmin)
+    {
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Abrir Nova O.S.</a>
+    }
+</div>
+
+<form asp-action="Index" method="get" class="mb-3" role="search">
+    <div class="row g-2">
+        <div class="col-md-8">
+            <label for="buscaOS" class="visually-hidden">Buscar ordem de serviço</label>
+            <input type="text" id="buscaOS" name="busca" value="@ViewBag.Busca" class="form-control" placeholder="Buscar por placa, proprietário ou mecânico..." />
+        </div>
+        <div class="col-md-2">
+            <label for="filtroStatus" class="visually-hidden">Filtrar por status</label>
+            <select id="filtroStatus" name="status" class="form-select" asp-items="opcoesStatus">
+                <option value="">Todos os status</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-search" aria-hidden="true"></i> Buscar</button>
+            @if (!string.IsNullOrEmpty(ViewBag.Busca as string) || statusSelecionado.HasValue)
+            {
+                <a asp-action="Index" class="btn btn-secondary" aria-label="Limpar filtros"><i class="bi bi-x-lg" aria-hidden="true"></i></a>
+            }
+        </div>
+    </div>
+</form>
+
+@if (Model.Any())
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Data</th>
+                    <th>Veículo</th>
+                    <th>Proprietário</th>
+                    <th>Mecânico</th>
+                    <th>Status</th>
+                    <th class="text-end">Valor</th>
+                    <th class="text-end">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><strong>#@item.Id</strong></td>
+                        <td>@item.DataAbertura.ToString("dd/MM/yyyy")</td>
+                        <td>@(item.Veiculo?.Placa ?? "-")</td>
+                        <td>@(item.Proprietario?.NomeExibicao ?? "-")</td>
+                        <td>@(item.Mecanico?.Nome ?? "-")</td>
+                        <td><partial name="_StatusBadge" model="item.Status" /></td>
+                        <td class="text-end">@item.ValorTotal.ToString("C2")</td>
+                        <td class="text-end text-nowrap">
+                            @if (item.PodeAlterarOrcamento)
+                            {
+                                <a asp-action="Diagnostico" asp-route-id="@item.Id" class="btn btn-sm btn-primary" title="Diagnóstico / orçamento" aria-label="Diagnóstico da O.S. @item.Id">
+                                    <i class="bi bi-clipboard-pulse" aria-hidden="true"></i>
+                                </a>
+                            }
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-secondary" title="Detalhes" aria-label="Ver detalhes da O.S. @item.Id">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </a>
+                            @if (ehAdmin && item.PodeEditarAbertura)
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning" title="Editar" aria-label="Editar O.S. @item.Id">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                </a>
+                            }
+                            @if (ehAdmin && item.PodeExcluir)
+                            {
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger" title="Excluir" aria-label="Excluir O.S. @item.Id">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="empty-state">
+            <div class="empty-state-icon" aria-hidden="true">📋</div>
+            <p>Nenhuma ordem de serviço encontrada.</p>
+            @if (ehAdmin)
+            {
+                <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Abrir Nova O.S.</a>
+            }
+        </div>
+    </div>
+}

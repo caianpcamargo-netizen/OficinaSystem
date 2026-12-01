@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:OficinaSystem.Mobile.ViewModels"
+             xmlns:dto="clr-namespace:OficinaSystem.Contracts;assembly=OficinaSystem.Contracts"
+             x:Class="OficinaSystem.Mobile.Views.DetalheOrdemPage"
+             x:DataType="vm:DetalheOrdemViewModel"
+             Title="{Binding Ordem.Id, StringFormat='O.S. #{0}'}">
+
+    <ContentPage.Resources>
+        <Style x:Key="Cartao" TargetType="Border">
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 14" />
+            <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" />
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray900}}" />
+        </Style>
+        <Style x:Key="Rotulo" TargetType="Label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+        </Style>
+        <Style x:Key="TituloCartao" TargetType="Label">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView Grid.Row="0">
+            <VerticalStackLayout Padding="16" Spacing="12">
+
+                <Border IsVisible="{Binding ModoOffline}" BackgroundColor="#FEF3C7" Stroke="#F59E0B" StrokeShape="RoundRectangle 10" Padding="12,8">
+                    <Label Text="📴 Modo offline: dados da última sincronização. As ações ficam disponíveis quando a conexão voltar." TextColor="#92400E" FontSize="13" />
+                </Border>
+
+                <!-- Status -->
+                <Border Style="{StaticResource Cartao}">
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                        <Label Text="Situação" Style="{StaticResource Rotulo}" />
+                        <Border Grid.Row="1" HorizontalOptions="Start" Margin="0,4,0,0"
+                                BackgroundColor="{Binding Ordem.Status, Converter={StaticResource StatusParaCor}}"
+                                StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12,4">
+                            <Label Text="{Binding Ordem.StatusDescricao}" TextColor="White" FontAttributes="Bold" />
+                        </Border>
+                        <Label Grid.Column="1" Text="Total" Style="{StaticResource Rotulo}" HorizontalOptions="End" />
+                        <Label Grid.Column="1" Grid.Row="1" Text="{Binding Ordem.ValorTotal, StringFormat='{0:C}'}"
+                               FontSize="22" FontAttributes="Bold" TextColor="{StaticResource Primary}" HorizontalOptions="End" />
+                    </Grid>
+                </Border>
+
+                <!-- Dados do serviço -->
+                <Border Style="{StaticResource Cartao}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Serviço" Style="{StaticResource TituloCartao}" SemanticProperties.HeadingLevel="Level2" />
+                        <Label Text="Veículo" Style="{StaticResource Rotulo}" />
+                        <Label Text="{Binding Ordem.Veiculo}" />
+                        <Label Text="{Binding Ordem.Placa}" FontAttributes="Bold" />
+                        <Label Text="Cliente" Style="{StaticResource Rotulo}" />
+                        <Label Text="{Binding Ordem.Cliente}" />
+                        <Label Text="Mecânico" Style="{StaticResource Rotulo}" />
+                        <Label Text="{Binding Ordem.Mecanico, TargetNullValue='Ainda não definido'}" />
+                        <Label Text="Problema relatado" Style="{StaticResource Rotulo}" />
+                        <Label Text="{Binding Ordem.DescricaoProblema}" />
+                        <Label Text="O que o mecânico encontrou" Style="{StaticResource Rotulo}" IsVisible="{Binding TemDiagnostico}" />
+                        <Label Text="{Binding Ordem.Diagnostico}" IsVisible="{Binding TemDiagnostico}" />
+                        <Label Text="Motivo da reprovação" Style="{StaticResource Rotulo}" IsVisible="{Binding TemJustificativa}" />
+                        <Label Text="{Binding Ordem.JustificativaReprovacao}" IsVisible="{Binding TemJustificativa}" TextColor="#DC2626" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Orçamento -->
+                <Border Style="{StaticResource Cartao}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Orçamento" Style="{StaticResource TituloCartao}" SemanticProperties.HeadingLevel="Level2" />
+                        <Label Text="Nenhuma peça no orçamento." IsVisible="{Binding TemPecas, Converter={StaticResource InverterBool}}" Style="{StaticResource Rotulo}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Ordem.Pecas}" Spacing="4">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="dto:ItemPecaDto">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Label>
+                                            <Label.FormattedText>
+                                                <FormattedString>
+                                                    <Span Text="{Binding Quantidade, StringFormat='{0}x'}" FontAttributes="Bold" />
+                                                    <Span Text=" · " />
+                                                    <Span Text="{Binding Descricao}" />
+                                                </FormattedString>
+                                            </Label.FormattedText>
+                                        </Label>
+                                        <Label Grid.Column="1" Text="{Binding Subtotal, StringFormat='{0:C}'}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                        <BoxView HeightRequest="1" Color="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" Margin="0,4" />
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
+                            <Label Text="Peças" />
+                            <Label Grid.Column="1" Text="{Binding Ordem.ValorPecas, StringFormat='{0:C}'}" />
+                            <Label Grid.Row="1" Text="{Binding Ordem.HorasTrabalhadas, StringFormat='Mão de obra ({0:0.#}h)'}" />
+                            <Label Grid.Row="1" Grid.Column="1" Text="{Binding Ordem.ValorMaoDeObra, StringFormat='{0:C}'}" />
+                            <Label Grid.Row="2" Text="TOTAL" FontAttributes="Bold" />
+                            <Label Grid.Row="2" Grid.Column="1" Text="{Binding Ordem.ValorTotal, StringFormat='{0:C}'}" FontAttributes="Bold" TextColor="{StaticResource Primary}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Avaliação -->
+                <Border Style="{StaticResource Cartao}" IsVisible="{Binding TemAvaliacao}">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Avaliação" Style="{StaticResource TituloCartao}" />
+                        <Label Text="{Binding Estrelas}" FontSize="24" TextColor="#F59E0B" SemanticProperties.Description="{Binding Ordem.NotaAvaliacao, StringFormat='Nota {0} de 5'}" />
+                        <Label Text="{Binding Ordem.FeedbackCliente}" FontAttributes="Italic" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Linha do tempo -->
+                <Border Style="{StaticResource Cartao}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Linha do tempo" Style="{StaticResource TituloCartao}" SemanticProperties.HeadingLevel="Level2" />
+                        <Label Text="{Binding Ordem.DataAbertura, StringFormat='Aberta em {0:dd/MM/yyyy HH:mm}'}" Style="{StaticResource Rotulo}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Ordem.Historico}" Spacing="6">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="dto:HistoricoDto">
+                                    <HorizontalStackLayout Spacing="10">
+                                        <Ellipse WidthRequest="12" HeightRequest="12" VerticalOptions="Center"
+                                                 Fill="{Binding Status, Converter={StaticResource StatusParaCor}}" />
+                                        <Label Text="{Binding StatusDescricao}" FontAttributes="Bold" VerticalOptions="Center" />
+                                        <Label Text="{Binding Data, StringFormat='{0:dd/MM HH:mm}'}" Style="{StaticResource Rotulo}" VerticalOptions="Center" />
+                                    </HorizontalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Ações (só aparecem as permitidas para o perfil e o status) -->
+        <Border Grid.Row="1" IsVisible="{Binding TemAcoes}" Padding="16,12" StrokeThickness="0"
+                BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray950}}">
+            <VerticalStackLayout Spacing="8">
+                <Button Text="✔ Aprovar orçamento" Command="{Binding AprovarCommand}" IsVisible="{Binding Ordem.Acoes.PodeAprovar}" BackgroundColor="#059669" IsEnabled="{Binding Livre}" />
+                <Button Text="✖ Não aprovar" Command="{Binding ReprovarCommand}" IsVisible="{Binding Ordem.Acoes.PodeReprovar}" BackgroundColor="#DC2626" IsEnabled="{Binding Livre}" />
+                <Button Text="★ Avaliar o serviço" Command="{Binding AvaliarCommand}" IsVisible="{Binding Ordem.Acoes.PodeAvaliar}" BackgroundColor="#D97706" IsEnabled="{Binding Livre}" />
+                <Button Text="🧾 Montar / revisar orçamento" Command="{Binding MontarOrcamentoCommand}" IsVisible="{Binding Ordem.Acoes.PodeEditarOrcamento}" IsEnabled="{Binding Livre}" />
+                <Button Text="↺ Refazer orçamento" Command="{Binding RefazerOrcamentoCommand}" IsVisible="{Binding Ordem.Acoes.PodeRefazerOrcamento}" BackgroundColor="#D97706" IsEnabled="{Binding Livre}" />
+                <Button Text="▶ Iniciar execução" Command="{Binding IniciarCommand}" IsVisible="{Binding Ordem.Acoes.PodeIniciar}" BackgroundColor="#2563EB" IsEnabled="{Binding Livre}" />
+                <Button Text="✔ Concluir serviço" Command="{Binding ConcluirCommand}" IsVisible="{Binding Ordem.Acoes.PodeConcluir}" BackgroundColor="#059669" IsEnabled="{Binding Livre}" />
+                <ActivityIndicator IsRunning="{Binding Ocupado}" IsVisible="{Binding Ocupado}" />
+            </VerticalStackLayout>
+        </Border>
+    </Grid>
+</ContentPage>

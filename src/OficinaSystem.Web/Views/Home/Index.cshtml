@@ -1,0 +1,306 @@
+﻿@model DashboardViewModel
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = "Dashboard";
+    var r = Model.Resumo;
+    string Json(object valor) => JsonSerializer.Serialize(valor);
+}
+
+<div class="hero-section">
+    <h1>Bem-vindo ao OficinaSystem 🔧</h1>
+    <p>Visão geral do seu negócio em tempo real.</p>
+</div>
+
+<!-- Cards de totais -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-lg-4 col-xl">
+        <div class="stat-card">
+            <div class="stat-icon primary"><i class="bi bi-clipboard-check" aria-hidden="true"></i></div>
+            <div><div class="stat-value">@r.TotalOS</div><div class="stat-label">Ordens de Serviço</div></div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4 col-xl">
+        <div class="stat-card">
+            <div class="stat-icon warning"><i class="bi bi-hourglass-split" aria-hidden="true"></i></div>
+            <div><div class="stat-value">@r.OSAguardando</div><div class="stat-label">Aguardando Aprovação</div></div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4 col-xl">
+        <div class="stat-card">
+            <div class="stat-icon info"><i class="bi bi-tools" aria-hidden="true"></i></div>
+            <div><div class="stat-value">@r.OSEmExecucao</div><div class="stat-label">Em Execução</div></div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4 col-xl">
+        <div class="stat-card">
+            <div class="stat-icon success"><i class="bi bi-person-badge" aria-hidden="true"></i></div>
+            <div><div class="stat-value">@r.TotalProprietarios</div><div class="stat-label">Clientes Ativos</div></div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4 col-xl">
+        <div class="stat-card">
+            <div class="stat-icon warning"><i class="bi bi-star-fill" aria-hidden="true"></i></div>
+            <div>
+                <div class="stat-value">@(r.NotaMediaAvaliacao?.ToString("0.0") ?? "-")</div>
+                <div class="stat-label">Satisfação (@r.TotalAvaliacoes @(r.TotalAvaliacoes == 1 ? "avaliação" : "avaliações"))</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Previsão, meta e estoque -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-4">
+        <div class="card h-100" style="border-left: 4px solid var(--color-accent);">
+            <div class="card-header"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i> Previsão — Próximo Mês</div>
+            <div class="card-body text-center">
+                <div class="stat-value" style="color: var(--color-accent); font-size: 2rem;">@Model.Previsao.ToString("C2")</div>
+                <p class="text-muted mt-2 mb-0" style="font-size: 0.9rem;">
+                    Média da receita dos @Model.MesesComReceita @(Model.MesesComReceita == 1 ? "mês" : "meses") com serviços concluídos.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card h-100" style="border-left: 4px solid var(--color-success);">
+            <div class="card-header"><i class="bi bi-bullseye" aria-hidden="true"></i> Meta — Próximo Mês</div>
+            <div class="card-body text-center">
+                <div class="stat-value" style="color: var(--color-success); font-size: 2rem;">@Model.Meta.ToString("C2")</div>
+                <p class="text-muted mt-2 mb-0" style="font-size: 0.9rem;">10% acima da previsão, para estimular o crescimento.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card h-100" style="border-left: 4px solid var(--color-warning);">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-box-seam" aria-hidden="true"></i> Estoque</span>
+                <a asp-controller="Estoque" asp-action="Index" class="btn btn-sm btn-secondary">Abrir</a>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-7">Valor em estoque</dt>
+                    <dd class="col-5 text-end">@Model.Estoque.ValorTotalEmEstoque.ToString("C2")</dd>
+                    <dt class="col-7">Abaixo do mínimo</dt>
+                    <dd class="col-5 text-end @(Model.Estoque.PecasAbaixoMinimo > 0 ? "estoque-baixo" : "estoque-ok")">@Model.Estoque.PecasAbaixoMinimo</dd>
+                    <dt class="col-7">Sem estoque</dt>
+                    <dd class="col-5 text-end @(Model.Estoque.PecasSemEstoque > 0 ? "estoque-zerado" : "estoque-ok")">@Model.Estoque.PecasSemEstoque</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.PecasAbaixoMinimo.Any())
+{
+    <div class="alert alert-warning" role="status">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        <strong>Reposição necessária:</strong>
+        @string.Join(", ", Model.PecasAbaixoMinimo.Select(p => $"{p.Descricao} ({p.QuantidadeEstoque}/{p.EstoqueMinimo})"))
+        — <a asp-controller="Pecas" asp-action="Index" asp-route-abaixoMinimo="true">ver todas</a>
+    </div>
+}
+
+<!-- Gráficos -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-graph-up" aria-hidden="true"></i> Receita e Lucro por Mês</div>
+            <div class="card-body">
+                <p class="text-muted" style="font-size: 0.85rem;">
+                    O.S. <strong>concluídas</strong> em cada mês. Lucro bruto = valor cobrado − custo das peças.
+                </p>
+                <canvas id="graficoReceita" height="100" role="img" aria-label="Gráfico de receita e lucro mensais"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-pie-chart" aria-hidden="true"></i> Status das O.S.</div>
+            <div class="card-body">
+                <p class="text-muted" style="font-size: 0.85rem;">Quantidade de O.S. em cada etapa do fluxo.</p>
+                <canvas id="graficoStatus" role="img" aria-label="Gráfico de O.S. por status"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-bar-chart" aria-hidden="true"></i> Peças Mais Usadas</div>
+            <div class="card-body">
+                <p class="text-muted" style="font-size: 0.85rem;">Top 5 peças que saíram do estoque para O.S. aprovadas.</p>
+                <canvas id="graficoPecas" role="img" aria-label="Gráfico das peças mais usadas"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-people" aria-hidden="true"></i> Produtividade dos Mecânicos</div>
+            <div class="card-body">
+                <p class="text-muted" style="font-size: 0.85rem;">Número de O.S. concluídas por mecânico.</p>
+                <canvas id="graficoMecanicos" role="img" aria-label="Gráfico de produtividade dos mecânicos"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Últimas O.S. -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clock-history" aria-hidden="true"></i> Últimas Ordens de Serviço</span>
+        <a asp-controller="OrdensServicos" asp-action="Index" class="btn btn-sm btn-secondary">Ver todas</a>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.UltimasOrdens.Any())
+        {
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Data</th>
+                            <th>Veículo</th>
+                            <th>Proprietário</th>
+                            <th>Status</th>
+                            <th class="text-end">Valor</th>
+                            <th class="text-end">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var os in Model.UltimasOrdens)
+                        {
+                            <tr>
+                                <td><strong>#@os.Id</strong></td>
+                                <td>@os.DataAbertura.ToString("dd/MM/yyyy")</td>
+                                <td>@(os.Veiculo?.Placa ?? "-")</td>
+                                <td>@(os.Proprietario?.NomeExibicao ?? "-")</td>
+                                <td><partial name="_StatusBadge" model="os.Status" /></td>
+                                <td class="text-end">@os.ValorTotal.ToString("C2")</td>
+                                <td class="text-end">
+                                    <a asp-controller="OrdensServicos" asp-action="Details" asp-route-id="@os.Id" class="btn btn-sm btn-secondary" aria-label="Ver O.S. @os.Id">
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <div class="empty-state-icon" aria-hidden="true">📋</div>
+                <p>Nenhuma ordem de serviço cadastrada ainda.</p>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <script>
+        Chart.register(ChartDataLabels);
+        Chart.defaults.color = '#c7c7d1';
+        Chart.defaults.borderColor = 'rgba(255,255,255,0.08)';
+
+        const fmtBRL = (v) => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        // 1) Receita e lucro por mês
+        new Chart(document.getElementById('graficoReceita'), {
+            type: 'line',
+            data: {
+                labels: @Html.Raw(Json(Model.ResultadoMensal.Select(m => m.Mes))),
+                datasets: [
+                    {
+                        label: 'Receita',
+                        data: @Html.Raw(Json(Model.ResultadoMensal.Select(m => m.Receita))),
+                        borderColor: '#22d3ee', backgroundColor: 'rgba(34,211,238,0.15)',
+                        fill: true, tension: 0.3, pointBackgroundColor: '#22d3ee', pointRadius: 5
+                    },
+                    {
+                        label: 'Lucro bruto',
+                        data: @Html.Raw(Json(Model.ResultadoMensal.Select(m => m.Lucro))),
+                        borderColor: '#34d399', backgroundColor: 'rgba(52,211,153,0.10)',
+                        fill: false, tension: 0.3, pointBackgroundColor: '#34d399', pointRadius: 4, borderDash: [6, 4]
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                layout: { padding: { top: 30, left: 15, right: 55 } },
+                plugins: {
+                    legend: { position: 'bottom' },
+                    datalabels: {
+                        display: (ctx) => ctx.datasetIndex === 0,
+                        align: 'top', offset: 6, clamp: true,
+                        color: '#22d3ee', font: { weight: 'bold', size: 11 },
+                        formatter: (v) => v > 0 ? fmtBRL(v) : ''
+                    },
+                    tooltip: { callbacks: { label: (ctx) => ctx.dataset.label + ': ' + fmtBRL(ctx.parsed.y) } }
+                },
+                scales: { y: { beginAtZero: true, grace: '15%', ticks: { callback: (v) => fmtBRL(v) } } }
+            }
+        });
+
+        // 2) Status das O.S.
+        new Chart(document.getElementById('graficoStatus'), {
+            type: 'doughnut',
+            data: {
+                labels: @Html.Raw(Json(Model.OrdensPorStatus.Select(s => s.Rotulo))),
+                datasets: [{
+                    data: @Html.Raw(Json(Model.OrdensPorStatus.Select(s => s.Valor))),
+                    backgroundColor: ['#9ca3af', '#fbbf24', '#34d399', '#f87171', '#60a5fa', '#818cf8', '#6b7280']
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom' },
+                    datalabels: { color: '#0a0a0f', font: { weight: 'bold', size: 14 }, formatter: (v) => v > 0 ? v : '' }
+                }
+            }
+        });
+
+        // 3) Peças mais usadas
+        new Chart(document.getElementById('graficoPecas'), {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(Json(Model.PecasMaisUsadas.Select(p => p.Rotulo))),
+                datasets: [{ label: 'Qtd usada', data: @Html.Raw(Json(Model.PecasMaisUsadas.Select(p => p.Valor))), backgroundColor: '#818cf8' }]
+            },
+            options: {
+                responsive: true,
+                indexAxis: 'y',
+                layout: { padding: { right: 30 } },
+                plugins: {
+                    legend: { display: false },
+                    datalabels: { anchor: 'end', align: 'right', clamp: true, color: '#c7c7d1', font: { weight: 'bold' } }
+                }
+            }
+        });
+
+        // 4) Produtividade dos mecânicos
+        new Chart(document.getElementById('graficoMecanicos'), {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(Json(Model.ProdutividadeMecanicos.Select(m => m.Rotulo))),
+                datasets: [{ label: 'O.S. concluídas', data: @Html.Raw(Json(Model.ProdutividadeMecanicos.Select(m => m.Valor))), backgroundColor: '#34d399' }]
+            },
+            options: {
+                responsive: true,
+                layout: { padding: { top: 25 } },
+                plugins: {
+                    legend: { display: false },
+                    datalabels: { anchor: 'end', align: 'top', clamp: true, color: '#34d399', font: { weight: 'bold' } }
+                },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    </script>
+}

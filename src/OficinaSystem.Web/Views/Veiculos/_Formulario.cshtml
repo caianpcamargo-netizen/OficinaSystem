@@ -1,0 +1,38 @@
+@model Veiculo
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="form-group mb-3">
+            <label asp-for="Placa" class="control-label"></label>
+            <input asp-for="Placa" class="form-control text-uppercase" placeholder="ABC1234 ou ABC1D23" maxlength="8" aria-describedby="ajudaPlaca" />
+            <small id="ajudaPlaca" class="form-text">Padrão antigo ou Mercosul, sem hífen.</small>
+            <span asp-validation-for="Placa" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="form-group mb-3">
+            <label asp-for="Marca" class="control-label"></label>
+            <input asp-for="Marca" class="form-control" placeholder="Ex.: Toyota" />
+            <span asp-validation-for="Marca" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="form-group mb-3">
+            <label asp-for="Modelo" class="control-label"></label>
+            <input asp-for="Modelo" class="form-control" placeholder="Ex.: Corolla" />
+            <span asp-validation-for="Modelo" class="text-danger"></span>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="form-group mb-3">
+            <label asp-for="Ano" class="control-label"></label>
+            <input asp-for="Ano" class="form-control" type="number" min="1950" max="2100" />
+            <span asp-validation-for="Ano" class="text-danger"></span>
+        </div>
+    </div>
+</div>

@@ -1,3 +1,13 @@
 <Solution>
-  <Project Path="OficinaSystem.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/OficinaSystem.Application/OficinaSystem.Application.csproj" />
+    <Project Path="src/OficinaSystem.Contracts/OficinaSystem.Contracts.csproj" />
+    <Project Path="src/OficinaSystem.Domain/OficinaSystem.Domain.csproj" />
+    <Project Path="src/OficinaSystem.Infrastructure/OficinaSystem.Infrastructure.csproj" />
+    <Project Path="src/OficinaSystem.Mobile/OficinaSystem.Mobile.csproj" />
+    <Project Path="src/OficinaSystem.Web/OficinaSystem.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OficinaSystem.Tests/OficinaSystem.Tests.csproj" />
+  </Folder>
 </Solution>

@@ -1,0 +1,17 @@
+﻿@model StatusOrdemServico
+
+@{
+    var (cssClass, texto) = Model switch
+    {
+        StatusOrdemServico.Aberta => ("status-aberta", "Aberta"),
+        StatusOrdemServico.AguardandoAprovacao => ("status-aguardando", "Aguardando Aprovação"),
+        StatusOrdemServico.Aprovada => ("status-aprovada", "Aprovada"),
+        StatusOrdemServico.Reprovada => ("status-reprovada", "Reprovada"),
+        StatusOrdemServico.EmExecucao => ("status-execucao", "Em Execução"),
+        StatusOrdemServico.Concluida => ("status-concluida", "Concluída"),
+        StatusOrdemServico.Cancelada => ("status-cancelada", "Cancelada"),
+        _ => ("status-aberta", Model.ToString())
+    };
+}
+
+<span class="status-badge @cssClass">@texto</span>

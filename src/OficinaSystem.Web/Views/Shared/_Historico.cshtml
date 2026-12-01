@@ -1,0 +1,24 @@
+@model IEnumerable<HistoricoStatusOS>
+@* Linha do tempo da O.S. (registros gravados pela trigger trg_OS_HistoricoStatus) *@
+
+<div class="card mb-3">
+    <div class="card-header"><i class="bi bi-clock-history" aria-hidden="true"></i> Linha do Tempo</div>
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <ol class="timeline mb-0">
+                @foreach (var item in Model.OrderBy(h => h.DataAlteracao).ThenBy(h => h.Id))
+                {
+                    <li>
+                        <partial name="_StatusBadge" model="item.StatusNovo" />
+                        <small class="text-muted ms-2">@item.DataAlteracao.ToString("dd/MM/yyyy HH:mm")</small>
+                    </li>
+                }
+            </ol>
+        }
+        else
+        {
+            <p class="text-muted mb-0">Nenhuma movimentação registrada ainda.</p>
+        }
+    </div>
+</div>

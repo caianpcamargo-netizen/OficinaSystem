@@ -1,0 +1,88 @@
+﻿@model IEnumerable<OrdemServico>
+
+@{
+    ViewData["Title"] = "Minhas Ordens de Serviço";
+    var aguardando = Model.Count(o => o.Status == StatusOrdemServico.AguardandoAprovacao);
+}
+
+<div class="hero-section">
+    <h1>Olá, @(ViewBag.NomeCliente ?? "cliente") 👋</h1>
+    <p>Acompanhe os serviços do seu veículo e aprove os orçamentos por aqui.</p>
+</div>
+
+@if (ViewBag.Mensagem != null)
+{
+    <div class="alert alert-warning" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @ViewBag.Mensagem</div>
+}
+
+@if (aguardando > 0)
+{
+    <div class="alert alert-info" role="status">
+        <i class="bi bi-bell" aria-hidden="true"></i>
+        Você tem <strong>@aguardando @(aguardando == 1 ? "orçamento esperando" : "orçamentos esperando")</strong> a sua decisão.
+    </div>
+}
+
+@if (Model.Any())
+{
+    <div class="card">
+        <div class="card-header"><i class="bi bi-clipboard-check" aria-hidden="true"></i> Seus Serviços</div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Data</th>
+                            <th>Veículo</th>
+                            <th>Situação</th>
+                            <th class="text-end">Valor</th>
+                            <th class="text-end">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var os in Model)
+                        {
+                            <tr>
+                                <td><strong>#@os.Id</strong></td>
+                                <td>@os.DataAbertura.ToString("dd/MM/yyyy")</td>
+                                <td>@os.Veiculo?.Placa · @os.Veiculo?.Marca @os.Veiculo?.Modelo</td>
+                                <td><partial name="_StatusBadge" model="os.Status" /></td>
+                                <td class="text-end">@(os.Status == StatusOrdemServico.Aberta ? "Em análise" : os.ValorTotal.ToString("C2"))</td>
+                                <td class="text-end">
+                                    @if (os.Status == StatusOrdemServico.AguardandoAprovacao)
+                                    {
+                                        <a asp-action="Detalhes" asp-route-id="@os.Id" class="btn btn-sm btn-warning">
+                                            <i class="bi bi-hourglass-split" aria-hidden="true"></i> Ver orçamento
+                                        </a>
+                                    }
+                                    else if (os.Status == StatusOrdemServico.Concluida && os.NotaAvaliacao == null)
+                                    {
+                                        <a asp-action="Detalhes" asp-route-id="@os.Id" class="btn btn-sm btn-success">
+                                            <i class="bi bi-star" aria-hidden="true"></i> Avaliar
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a asp-action="Detalhes" asp-route-id="@os.Id" class="btn btn-sm btn-secondary">
+                                            <i class="bi bi-eye" aria-hidden="true"></i> Ver
+                                        </a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+else if (ViewBag.Mensagem == null)
+{
+    <div class="card">
+        <div class="empty-state">
+            <div class="empty-state-icon" aria-hidden="true">📋</div>
+            <p>Você ainda não tem nenhuma ordem de serviço.</p>
+        </div>
+    </div>
+}

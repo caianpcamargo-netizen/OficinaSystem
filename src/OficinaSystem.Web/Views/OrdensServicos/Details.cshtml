@@ -1,0 +1,254 @@
+﻿@model OrdemServico
+
+@{
+    ViewData["Title"] = $"O.S. #{Model.Id}";
+    var ehAdmin = User.IsInRole(Perfis.Admin);
+    var voltar = ehAdmin ? Url.Action("Index") : Url.Action("MinhasOS", "Mecanico");
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-clipboard-data" aria-hidden="true"></i> Ordem de Serviço #@Model.Id</h1>
+    <a href="@voltar" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</a>
+</div>
+
+<!-- Cabeçalho com status e datas -->
+<div class="card mb-3">
+    <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <small class="text-muted">Status atual</small>
+            <div class="mt-1"><partial name="_StatusBadge" model="Model.Status" /></div>
+        </div>
+        <div class="d-flex gap-4 text-end flex-wrap">
+            <div><small class="text-muted">Aberta em</small><div><strong>@Model.DataAbertura.ToString("dd/MM/yyyy HH:mm")</strong></div></div>
+            @if (Model.DataAprovacao.HasValue)
+            {
+                <div><small class="text-muted">Aprovada em</small><div><strong>@Model.DataAprovacao.Value.ToString("dd/MM/yyyy HH:mm")</strong></div></div>
+            }
+            @if (Model.DataConclusao.HasValue)
+            {
+                <div><small class="text-muted">Concluída em</small><div><strong>@Model.DataConclusao.Value.ToString("dd/MM/yyyy HH:mm")</strong></div></div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-7">
+        <!-- Dados gerais -->
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-info-circle" aria-hidden="true"></i> Dados Gerais</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Veículo</dt>
+                    <dd class="col-sm-8">@(Model.Veiculo?.Placa ?? "-") · @Model.Veiculo?.Marca @Model.Veiculo?.Modelo (@Model.Veiculo?.Ano)</dd>
+
+                    <dt class="col-sm-4">Proprietário</dt>
+                    <dd class="col-sm-8">@(Model.Proprietario?.NomeExibicao ?? "-") · @Model.Proprietario?.Contato</dd>
+
+                    <dt class="col-sm-4">Mecânico</dt>
+                    <dd class="col-sm-8">@(Model.Mecanico?.Nome ?? "Não atribuído")</dd>
+
+                    <dt class="col-sm-4">Relato do Cliente</dt>
+                    <dd class="col-sm-8">@Model.DescricaoProblema</dd>
+
+                    <dt class="col-sm-4">Diagnóstico</dt>
+                    <dd class="col-sm-8">@(Model.DiagnosticoResponsavel ?? "Aguardando avaliação")</dd>
+
+                    @if (!string.IsNullOrEmpty(Model.JustificativaReprovacao))
+                    {
+                        <dt class="col-sm-4 text-warning">Motivo da Reprovação</dt>
+                        <dd class="col-sm-8">@Model.JustificativaReprovacao</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <!-- Peças -->
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-gear" aria-hidden="true"></i> Peças do Orçamento</div>
+            <div class="card-body p-0">
+                @if (Model.PecasUsadas.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Descrição</th>
+                                    <th class="text-center">Qtd</th>
+                                    <th class="text-end">Preço</th>
+                                    <th class="text-end">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.PecasUsadas)
+                                {
+                                    <tr>
+                                        <td>@item.Peca?.Codigo</td>
+                                        <td>@item.Peca?.Descricao</td>
+                                        <td class="text-center">@item.Quantidade</td>
+                                        <td class="text-end">@item.PrecoUnitario.ToString("C2")</td>
+                                        <td class="text-end">@item.Subtotal.ToString("C2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state" style="padding: 1.5rem;"><p class="mb-0">Nenhuma peça registrada.</p></div>
+                }
+            </div>
+        </div>
+
+        @if (Model.Fotos.Any())
+        {
+            <div class="card mb-3">
+                <div class="card-header"><i class="bi bi-camera" aria-hidden="true"></i> Fotos</div>
+                <div class="card-body d-flex flex-wrap gap-2">
+                    @foreach (var foto in Model.Fotos.OrderBy(f => f.DataEnvio))
+                    {
+                        <a href="@Url.Content("~/" + foto.CaminhoArquivo)" target="_blank" rel="noopener">
+                            <img src="@Url.Content("~/" + foto.CaminhoArquivo)" alt="@(foto.Descricao ?? $"Foto da O.S. {Model.Id}")" style="height: 110px; border-radius: var(--radius-sm);" />
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (Model.NotaAvaliacao.HasValue)
+        {
+            <div class="card mb-3">
+                <div class="card-header"><i class="bi bi-star" aria-hidden="true"></i> Avaliação do Cliente</div>
+                <div class="card-body">
+                    <span class="estrelas" aria-label="Nota @Model.NotaAvaliacao de 5">@(new string('★', Model.NotaAvaliacao.Value))@(new string('☆', 5 - Model.NotaAvaliacao.Value))</span>
+                    @if (!string.IsNullOrEmpty(Model.FeedbackCliente))
+                    {
+                        <p class="mt-2 mb-0">"@Model.FeedbackCliente"</p>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        <!-- Resumo financeiro -->
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-cash-stack" aria-hidden="true"></i> Resumo Financeiro</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-7">Peças</dt>
+                    <dd class="col-5 text-end">@Model.ValorPecas.ToString("C2")</dd>
+
+                    <dt class="col-7">Mão de obra (@Model.HorasTrabalhadas.ToString("0.#")h × @Model.ValorHoraAplicado.ToString("C2"))</dt>
+                    <dd class="col-5 text-end">@Model.ValorMaoDeObra.ToString("C2")</dd>
+
+                    <dt class="col-7 mt-2" style="font-size: 1.1rem; color: var(--color-primary-light);"><strong>TOTAL</strong></dt>
+                    <dd class="col-5 text-end mt-2" style="font-size: 1.1rem; color: var(--color-primary-light);"><strong>@Model.ValorTotal.ToString("C2")</strong></dd>
+
+                    @if (ehAdmin)
+                    {
+                        <dt class="col-7 mt-2 text-muted">Custo das peças</dt>
+                        <dd class="col-5 text-end mt-2 text-muted">@Model.CustoPecas.ToString("C2")</dd>
+                        <dt class="col-7 text-muted">Lucro bruto</dt>
+                        <dd class="col-5 text-end estoque-ok">@Model.LucroBruto.ToString("C2")</dd>
+                    }
+                </dl>
+                @if (Model.Status == StatusOrdemServico.Aberta)
+                {
+                    <small class="form-text">A mão de obra é calculada quando o orçamento é enviado.</small>
+                }
+            </div>
+        </div>
+
+        <!-- Ações disponíveis conforme status e perfil -->
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-lightning" aria-hidden="true"></i> Ações</div>
+            <div class="card-body d-flex flex-column gap-2">
+
+                @if (Model.PodeAlterarOrcamento)
+                {
+                    <a asp-action="Diagnostico" asp-route-id="@Model.Id" class="btn btn-primary">
+                        <i class="bi bi-clipboard-pulse" aria-hidden="true"></i> @(Model.Status == StatusOrdemServico.Aberta ? "Lançar Diagnóstico / Orçamento" : "Revisar Orçamento")
+                    </a>
+                }
+
+                @if (Model.Status == StatusOrdemServico.AguardandoAprovacao && ehAdmin)
+                {
+                    <form asp-action="Aprovar" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Registrar a aprovação do cliente? As peças serão baixadas do estoque.');">
+                        <button type="submit" class="btn btn-success w-100"><i class="bi bi-check-lg" aria-hidden="true"></i> Registrar Aprovação do Cliente</button>
+                    </form>
+                    <button type="button" class="btn btn-danger w-100" data-bs-toggle="modal" data-bs-target="#modalReprovar">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i> Registrar Reprovação
+                    </button>
+                }
+
+                @if (Model.Status == StatusOrdemServico.Aprovada)
+                {
+                    <form asp-action="IniciarExecucao" asp-route-id="@Model.Id" method="post">
+                        <button type="submit" class="btn btn-info w-100"><i class="bi bi-play-fill" aria-hidden="true"></i> Iniciar Execução</button>
+                    </form>
+                }
+
+                @if (Model.Status == StatusOrdemServico.EmExecucao)
+                {
+                    <form asp-action="Concluir" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Marcar como concluída?');">
+                        <button type="submit" class="btn btn-success w-100"><i class="bi bi-check-circle" aria-hidden="true"></i> Concluir O.S.</button>
+                    </form>
+                }
+
+                @if (Model.Status == StatusOrdemServico.Reprovada)
+                {
+                    <form asp-action="RefazerOrcamento" asp-route-id="@Model.Id" method="post">
+                        <button type="submit" class="btn btn-warning w-100"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Refazer Orçamento</button>
+                    </form>
+                }
+
+                @if (ehAdmin && Model.PodeCancelar)
+                {
+                    <form asp-action="Cancelar" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Cancelar esta O.S.? Esta ação não pode ser desfeita.');">
+                        <button type="submit" class="btn btn-secondary w-100"><i class="bi bi-x-circle" aria-hidden="true"></i> Cancelar O.S.</button>
+                    </form>
+                }
+
+                @if (ehAdmin && Model.PodeEditarAbertura)
+                {
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-secondary"><i class="bi bi-pencil" aria-hidden="true"></i> Editar Dados da Abertura</a>
+                }
+
+                @if (Model.Status is StatusOrdemServico.Concluida or StatusOrdemServico.Cancelada)
+                {
+                    <p class="text-muted mb-0">Esta O.S. está encerrada.</p>
+                }
+            </div>
+        </div>
+
+        <partial name="_Historico" model="Model.Historico" />
+    </div>
+</div>
+
+@if (Model.Status == StatusOrdemServico.AguardandoAprovacao && ehAdmin)
+{
+    <!-- Modal de reprovação -->
+    <div class="modal fade" id="modalReprovar" tabindex="-1" aria-labelledby="tituloReprovar" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content" style="background-color: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border);">
+                <form asp-action="Reprovar" asp-route-id="@Model.Id" method="post">
+                    <div class="modal-header" style="border-bottom: 1px solid var(--color-border);">
+                        <h2 class="modal-title h5" id="tituloReprovar"><i class="bi bi-x-circle" aria-hidden="true"></i> Registrar Reprovação</h2>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label for="justificativa" class="form-label">Motivo informado pelo cliente</label>
+                        <textarea id="justificativa" name="justificativa" class="form-control" rows="4" required></textarea>
+                    </div>
+                    <div class="modal-footer" style="border-top: 1px solid var(--color-border);">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Voltar</button>
+                        <button type="submit" class="btn btn-danger"><i class="bi bi-x-lg" aria-hidden="true"></i> Confirmar Reprovação</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

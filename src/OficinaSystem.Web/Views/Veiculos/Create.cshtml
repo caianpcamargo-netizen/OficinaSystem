@@ -1,0 +1,35 @@
+@model Veiculo
+
+@{
+    ViewData["Title"] = "Novo Veículo";
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-car-front" aria-hidden="true"></i> Novo Veículo</h1>
+    <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Create">
+            <partial name="_Formulario" model="Model" />
+
+            <div class="form-group mb-3">
+                <label for="proprietarioId" class="control-label">Proprietário</label>
+                <select id="proprietarioId" name="proprietarioId" class="form-select" asp-items="ViewBag.Proprietarios">
+                    <option value="">-- Vincular depois --</option>
+                </select>
+                <small class="form-text">Outros proprietários podem ser vinculados depois, nos detalhes do veículo.</small>
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Cadastrar</button>
+                <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,28 @@
+﻿@model Mecanico
+
+@{
+    ViewData["Title"] = Model.Nome;
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-wrench-adjustable-circle" aria-hidden="true"></i> @Model.Nome</h1>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</a>
+        <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Especialidade</dt>
+            <dd class="col-sm-9">@(Model.Especialidade ?? "-")</dd>
+            <dt class="col-sm-3">Valor/hora</dt>
+            <dd class="col-sm-9">@Model.ValorHora.ToString("C2")</dd>
+            <dt class="col-sm-3">Login</dt>
+            <dd class="col-sm-9">@(ViewBag.EmailVinculado ?? "-")</dd>
+            <dt class="col-sm-3">Situação</dt>
+            <dd class="col-sm-9"><span class="status-badge @(Model.Ativo ? "status-aprovada" : "status-cancelada")">@(Model.Ativo ? "Ativo" : "Inativo")</span></dd>
+        </dl>
+    </div>
+</div>

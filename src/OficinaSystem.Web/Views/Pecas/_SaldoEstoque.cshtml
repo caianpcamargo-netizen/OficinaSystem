@@ -1,0 +1,6 @@
+@model Peca
+@{
+    var css = Model.QuantidadeEstoque == 0 ? "estoque-zerado" : Model.EstoqueBaixo ? "estoque-baixo" : "estoque-ok";
+    var dica = Model.QuantidadeEstoque == 0 ? "sem estoque" : Model.EstoqueBaixo ? "abaixo do mínimo" : "estoque adequado";
+}
+<span class="@css" title="@dica">@Model.QuantidadeEstoque</span><span class="visually-hidden"> (@dica)</span>

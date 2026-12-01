@@ -1,0 +1,37 @@
+@model Peca
+
+@{
+    ViewData["Title"] = "Nova Peça";
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-gear" aria-hidden="true"></i> Nova Peça</h1>
+    <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Create">
+            <partial name="_Formulario" model="Model" />
+
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="form-group mb-3">
+                        <label for="estoqueInicial" class="control-label">Estoque inicial</label>
+                        <input id="estoqueInicial" name="estoqueInicial" class="form-control" type="number" min="0" value="@(ViewBag.EstoqueInicial ?? 0)" />
+                        <small class="form-text">Registrado como a primeira entrada de estoque.</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Cadastrar</button>
+                <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

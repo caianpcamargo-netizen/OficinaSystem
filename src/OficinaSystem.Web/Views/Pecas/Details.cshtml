@@ -1,0 +1,25 @@
+@model Peca
+
+@{
+    ViewData["Title"] = Model.Descricao;
+    var movimentacoes = ViewBag.Movimentacoes as List<MovimentacaoEstoque> ?? new();
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-gear" aria-hidden="true"></i> @Model.Codigo · @Model.Descricao</h1>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-controller="Estoque" asp-action="Entrada" asp-route-pecaId="@Model.Id" class="btn btn-success"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> Entrada</a>
+        <a asp-controller="Estoque" asp-action="Ajuste" asp-route-pecaId="@Model.Id" class="btn btn-info"><i class="bi bi-sliders" aria-hidden="true"></i> Ajuste</a>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</a>
+        <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3"><div class="stat-card"><div><div class="stat-value"><partial name="_SaldoEstoque" model="Model" /></div><div class="stat-label">Em estoque (mín. @Model.EstoqueMinimo)</div></div></div></div>
+    <div class="col-md-3"><div class="stat-card"><div><div class="stat-value">@Model.PrecoCusto.ToString("C2")</div><div class="stat-label">Custo médio</div></div></div></div>
+    <div class="col-md-3"><div class="stat-card"><div><div class="stat-value">@Model.PrecoVenda.ToString("C2")</div><div class="stat-label">Venda (margem @Model.MargemLucro.ToString("0.#")%)</div></div></div></div>
+    <div class="col-md-3"><div class="stat-card"><div><div class="stat-value">@Model.ValorEmEstoque.ToString("C2")</div><div class="stat-label">Valor em estoque</div></div></div></div>
+</div>
+
+<partial name="~/Views/Estoque/_Movimentacoes.cshtml" model="movimentacoes" />

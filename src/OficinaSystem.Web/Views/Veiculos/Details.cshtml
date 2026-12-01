@@ -1,0 +1,76 @@
+@model Veiculo
+
+@{
+    ViewData["Title"] = Model.Placa;
+    var disponiveis = ViewBag.ProprietariosDisponiveis as Microsoft.AspNetCore.Mvc.Rendering.SelectList;
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-car-front" aria-hidden="true"></i> @Model.Placa · @Model.Marca @Model.Modelo</h1>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</a>
+        <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-5">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-info-circle" aria-hidden="true"></i> Dados</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Placa</dt>
+                    <dd class="col-sm-8">@Model.Placa</dd>
+                    <dt class="col-sm-4">Marca</dt>
+                    <dd class="col-sm-8">@Model.Marca</dd>
+                    <dt class="col-sm-4">Modelo</dt>
+                    <dd class="col-sm-8">@Model.Modelo</dd>
+                    <dt class="col-sm-4">Ano</dt>
+                    <dd class="col-sm-8">@Model.Ano</dd>
+                    <dt class="col-sm-4">Situação</dt>
+                    <dd class="col-sm-8"><span class="status-badge @(Model.Ativo ? "status-aprovada" : "status-cancelada")">@(Model.Ativo ? "Ativo" : "Inativo")</span></dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-people" aria-hidden="true"></i> Proprietários</div>
+            <div class="card-body">
+                @if (Model.ProprietariosVinculados.Any())
+                {
+                    <ul class="list-unstyled mb-3">
+                        @foreach (var vinculo in Model.ProprietariosVinculados)
+                        {
+                            <li class="d-flex justify-content-between align-items-center py-1">
+                                <a asp-controller="Proprietarios" asp-action="Details" asp-route-id="@vinculo.ProprietarioId">@vinculo.Proprietario?.NomeExibicao</a>
+                                <form asp-action="DesvincularProprietario" method="post" onsubmit="return confirm('Remover este proprietário do veículo?');">
+                                    <input type="hidden" name="veiculoId" value="@Model.Id" />
+                                    <input type="hidden" name="proprietarioId" value="@vinculo.ProprietarioId" />
+                                    <button type="submit" class="btn btn-sm btn-danger" aria-label="Desvincular @vinculo.Proprietario?.NomeExibicao"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                                </form>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted">Nenhum proprietário vinculado. Sem proprietário não é possível abrir O.S. para este veículo.</p>
+                }
+
+                @if (disponiveis != null && disponiveis.Any())
+                {
+                    <form asp-action="VincularProprietario" method="post" class="d-flex gap-2">
+                        <input type="hidden" name="veiculoId" value="@Model.Id" />
+                        <label for="novoProprietario" class="visually-hidden">Proprietário a vincular</label>
+                        <select id="novoProprietario" name="proprietarioId" class="form-select" asp-items="disponiveis" required>
+                            <option value="">-- Vincular proprietário --</option>
+                        </select>
+                        <button type="submit" class="btn btn-success text-nowrap"><i class="bi bi-link-45deg" aria-hidden="true"></i> Vincular</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
